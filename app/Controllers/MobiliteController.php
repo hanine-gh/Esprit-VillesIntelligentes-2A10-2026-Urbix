@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 require_once __DIR__ . '/../Models/MobiliteModel.php';
 
 class MobiliteController {
 	private MobiliteModel $model;
 
 	public function __construct() {
-		if (session_status() === PHP_SESSION_NONE) {
+		if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
 			session_start();
 		}
 		$this->model = new MobiliteModel();
@@ -55,12 +57,12 @@ class MobiliteController {
 					$erreur = 'Veuillez choisir un véhicule valide, une station de retour et une durée entre 1h et 24h.';
 				} else {
 					$res = $this->model->createLocation($vehiculeId, $stationRetour, $duree);
-					if ($res['ok']) {
+					if (!empty($res['ok'])) {
 						$_SESSION['mobilite_flash'] = $res;
 						header('Location: index.php?page=mobilite');
 						exit;
 					}
-					$erreur = $res['message'];
+					$erreur = $res['message'] ?? 'Erreur lors de la réservation.';
 				}
 			} elseif ($postAction === 'demarrer') {
 				$locId = (int)($_POST['location_id'] ?? 0);
@@ -69,12 +71,12 @@ class MobiliteController {
 					$erreur = 'Veuillez sélectionner une location et saisir un code PIN à 4 chiffres.';
 				} else {
 					$res = $this->model->demarrerLocation($locId, $pin);
-					if ($res['ok']) {
+					if (!empty($res['ok'])) {
 						$_SESSION['mobilite_flash'] = $res;
 						header('Location: index.php?page=mobilite');
 						exit;
 					}
-					$erreur = $res['message'];
+					$erreur = $res['message'] ?? 'Erreur au démarrage de la location.';
 				}
 			} elseif ($postAction === 'prolonger') {
 				$locId = (int)($_POST['location_id'] ?? 0);
@@ -83,12 +85,12 @@ class MobiliteController {
 					$erreur = 'La prolongation doit être comprise entre 1h et 12h.';
 				} else {
 					$res = $this->model->prolongerLocation($locId, $heures);
-					if ($res['ok']) {
+					if (!empty($res['ok'])) {
 						$_SESSION['mobilite_flash'] = $res;
 						header('Location: index.php?page=mobilite');
 						exit;
 					}
-					$erreur = $res['message'];
+					$erreur = $res['message'] ?? 'Erreur lors de la prolongation.';
 				}
 			} elseif ($postAction === 'incident') {
 				$locId = (int)($_POST['location_id'] ?? 0);
@@ -97,12 +99,12 @@ class MobiliteController {
 					$erreur = 'Veuillez décrire l’incident (au moins 5 caractères).';
 				} else {
 					$res = $this->model->signalerIncident($locId, $desc);
-					if ($res['ok']) {
+					if (!empty($res['ok'])) {
 						$_SESSION['mobilite_flash'] = $res;
 						header('Location: index.php?page=mobilite');
 						exit;
 					}
-					$erreur = $res['message'];
+					$erreur = $res['message'] ?? 'Erreur lors du signalement de l’incident.';
 				}
 			} elseif ($postAction === 'terminer') {
 				$locId = (int)($_POST['location_id'] ?? 0);
@@ -111,25 +113,25 @@ class MobiliteController {
 					$erreur = 'Veuillez attribuer une note entre 1 et 5.';
 				} else {
 					$res = $this->model->terminerLocation($locId, $note);
-					if ($res['ok']) {
+					if (!empty($res['ok'])) {
 						$_SESSION['mobilite_flash'] = $res;
 						header('Location: index.php?page=mobilite');
 						exit;
 					}
-					$erreur = $res['message'];
+					$erreur = $res['message'] ?? 'Erreur lors de la clôture de la location.';
 				}
 			} elseif ($postAction === 'annuler') {
-				$locId = (int)($_POST['location_id'] ?? 0);
+				$locId = (int)($_POST['location_id'] ?? $_GET['loc'] ?? 0);
 				if ($locId <= 0) {
 					$erreur = 'Veuillez choisir une location valide à supprimer.';
 				} else {
 					$res = $this->model->deleteLocation($locId);
-					if ($res['ok']) {
+					if (!empty($res['ok'])) {
 						$_SESSION['mobilite_flash'] = $res;
 						header('Location: index.php?page=mobilite');
 						exit;
 					}
-					$erreur = $res['message'];
+					$erreur = $res['message'] ?? 'Erreur lors de la suppression de la location.';
 				}
 			}
 		}

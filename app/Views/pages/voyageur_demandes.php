@@ -26,11 +26,17 @@ $badge = ['en_attente' => 'auth-badge-user', 'acceptee' => 'auth-badge-service',
                         <div class="demande-main">
                             <span class="trajet-code"><?= e($d->getTrajetCode()) ?></span>
                             <div>
-                                <strong><i class="fas fa-map-marker-alt"></i> <?= e($d->getStationNom()) ?></strong>
-                                <small><?= e($d->getStationAdresse()) ?></small>
+                                <?php if ($d->getStationId()): ?>
+                                    <strong><i class="fas fa-map-marker-alt"></i> <?= e($d->getStationNom()) ?></strong>
+                                    <small><?= e($d->getStationAdresse()) ?></small>
+                                <?php else: ?>
+                                    <strong><i class="fas fa-map-marker-alt"></i> <?= e($d->getLieu()) ?></strong>
+                                    <small>Lieu indiqué par vous (trajet sans station)</small>
+                                <?php endif; ?>
                                 <span class="demande-info">
                                     <i class="far fa-calendar-alt"></i> <?= e(date('d/m/Y', strtotime($d->getDateTrajet()))) ?>
-                                    · <i class="far fa-clock"></i> passage à <?= e($d->getHeurePassage()) ?>
+                                    · <i class="far fa-clock"></i>
+                                    <?= $d->getStationId() ? 'passage à ' . e($d->getHeurePassage()) : 'départ du trajet à ' . e($d->getTrajetHeureDepart()) ?>
                                     · <i class="fas fa-user-friends"></i> <?= $d->getNbPersonnes() ?> pers.
                                 </span>
                                 <?php if ($d->getMessage()): ?>

@@ -1,8 +1,5 @@
 <?php
 use App\Controllers\HomeController;
-use App\Controllers\LeftSidebarController;
-use App\Controllers\RightSidebarController;
-use App\Controllers\NoSidebarController;
 use App\Controllers\AuthController;
 use App\Controllers\DriverController;
 use App\Controllers\TrajetController;
@@ -13,9 +10,6 @@ use App\Controllers\VoyageurController;
 
 return [
     'home'          => [HomeController::class, 'index'],
-    'left-sidebar'  => [LeftSidebarController::class, 'index'],
-    'right-sidebar' => [RightSidebarController::class, 'index'],
-    'no-sidebar'    => [NoSidebarController::class, 'index'],
 
     // Authentification
     'register'      => [AuthController::class, 'registerAction'],
@@ -37,6 +31,8 @@ return [
     'mon-bus'             => [ChauffeurController::class, 'busCaseAction'],
     'mes-trajets'         => [ChauffeurController::class, 'trajetsAction'],
     'mes-trajets-station' => [ChauffeurController::class, 'stationCreateAction'],
+    'demandes-passagers'  => [ChauffeurController::class, 'demandesAction'],
+    'demande-repondre'    => [ChauffeurController::class, 'repondreAction'],
 
     // Espace administrateur (rôle admin uniquement = backoffice)
     'admin'         => [AuthController::class, 'adminAction'],

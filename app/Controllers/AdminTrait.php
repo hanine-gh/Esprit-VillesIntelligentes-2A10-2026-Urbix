@@ -14,16 +14,19 @@ trait AdminTrait
     {
         AuthController::requireRole('admin');
 
-        $stmt = $this->db->prepare('SELECT role FROM users WHERE id = :id LIMIT 1');
+        $stmt = $this->db->prepare('SELECT role, admin_scope FROM users WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => (int) $_SESSION['user_id']]);
-        $role = $stmt->fetchColumn();
+        $row  = $stmt->fetch(\PDO::FETCH_ASSOC) ?: [];
+        $role = $row['role'] ?? null;
+        $_SESSION['admin_scope'] = $row['admin_scope'] ?? 'tout';
 
         if ($role !== 'admin') {
-            $_SESSION['role'] = $role ?: null;
+            $_SESSION['role'] = $role;
             http_response_code(403);
             exit("Accès refusé : vous n'avez pas les permissions nécessaires.");
         }
     }
+
 
     /** Message "flash" affiché une seule fois sur la page suivante. */
     private function flash(string $type, string $message): void

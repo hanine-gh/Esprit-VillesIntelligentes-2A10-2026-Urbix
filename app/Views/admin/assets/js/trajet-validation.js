@@ -117,7 +117,13 @@
         var min = form.getAttribute('data-min-date');
         var max = form.getAttribute('data-max-date');
 
-        if (val(form, 'station_id') === '') errors.station_id = 'Veuillez choisir une station.';
+        if (form.elements.lieu) {
+            // Trajet sans station : le lieu d'attente est obligatoire
+            var lieu = val(form, 'lieu');
+            if (lieu.length < 3 || lieu.length > 150) errors.lieu = 'Indiquez votre lieu d\'attente (3 à 150 caractères).';
+        } else if (val(form, 'station_id') === '') {
+            errors.station_id = 'Veuillez choisir une station.';
+        }
 
         var date = val(form, 'date_trajet');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < min || date > max) {

@@ -13,3 +13,7 @@
 <script src="<?= ADMIN_ASSETS_URL ?>js/trajet-validation.js"></script>
 <!-- Confirmation avant les actions sensibles (ex : annuler une demande de STOP) -->
 <script src="<?= ADMIN_ASSETS_URL ?>js/admin.js"></script>
+<!-- Scripts propres à la page -->
+<?php foreach (($extraJs ?? []) as $script): ?>
+<script src="<?= ASSETS_URL . e($script) ?>?v=1"></script>
+<?php endforeach; ?>

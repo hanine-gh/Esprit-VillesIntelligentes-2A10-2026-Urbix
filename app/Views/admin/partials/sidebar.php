@@ -39,26 +39,29 @@
                     </a>
                 </li>
 
-                <li class="sidebar-item <?= ($currentPage ?? '') === 'admin-drivers' ? 'active' : '' ?>">
+                <li class="sidebar-title">Bus</li>
+
+                <li class="sidebar-item <?= in_array($currentPage ?? '', ['admin-drivers', 'admin-driver-show', 'admin-driver-create', 'admin-driver-edit'], true) ? 'active' : '' ?>">
                     <a href="<?= BASE_URL ?>index.php?page=admin-drivers" class="sidebar-link">
                         <i class="bi bi-bus-front-fill"></i>
                         <span>Chauffeurs de bus</span>
                     </a>
                 </li>
 
-                <li class="sidebar-item <?= ($currentPage ?? '') === 'admin-buses' ? 'active' : '' ?>">
+                <li class="sidebar-item <?= in_array($currentPage ?? '', ['admin-buses', 'admin-bus-show', 'admin-bus-create', 'admin-bus-edit'], true) ? 'active' : '' ?>">
                     <a href="<?= BASE_URL ?>index.php?page=admin-buses" class="sidebar-link">
                         <i class="bi bi-truck-front-fill"></i>
                         <span>Bus</span>
                     </a>
                 </li>
 
-                <li class="sidebar-item <?= ($currentPage ?? '') === 'admin-trajets' ? 'active' : '' ?>">
+                <li class="sidebar-item <?= in_array($currentPage ?? '', ['admin-trajets', 'admin-trajet-show', 'admin-trajet-create', 'admin-trajet-edit'], true) ? 'active' : '' ?>">
                     <a href="<?= BASE_URL ?>index.php?page=admin-trajets" class="sidebar-link">
                         <i class="bi bi-signpost-split-fill"></i>
                         <span>Trajets &amp; stations</span>
                     </a>
                 </li>
+
 
                 <li class="sidebar-title">Mon compte</li>
 

@@ -46,7 +46,13 @@
                             <h4><i class="fas fa-map-marker-alt"></i> Stations (<?= count($list) ?>)</h4>
 
                             <?php if (empty($list)): ?>
-                                <p class="trajet-no-station">Les stations de ce trajet ne sont pas encore définies.</p>
+                                <p class="trajet-no-station">Les stations de ce trajet ne sont pas encore définies : indiquez le lieu où vous attendez le bus.</p>
+
+                                <div class="profile-actions">
+                                    <a href="<?= BASE_URL ?>index.php?page=demande-stop&amp;trajet=<?= (int) $t->getId() ?>" class="auth-btn auth-btn-primary">
+                                        <i class="fas fa-hand-paper"></i> Demander un STOP
+                                    </a>
+                                </div>
                             <?php else: ?>
                                 <ol class="station-timeline">
                                     <?php foreach ($list as $s): ?>

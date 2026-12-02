@@ -485,3 +485,10 @@
 .demande-side .auth-btn-secondary { background: #dfe5f7; color: #3b53a8; }
 .demande-cancel { padding: 0.5em 1em; font-size: 0.95em; }
 .trajet-empty .auth-btn-primary { background: #5a73d6; color: #fff; margin-top: 1em; }
+
+/* Espace chauffeur : demandes de passagers */
+.driver-intro { color: #5b678f; margin-bottom: 1em; }
+.driver-filters { display: flex; flex-wrap: wrap; gap: 0.5em; margin-bottom: 1.5em; }
+.driver-filters .auth-btn { padding: 0.45em 1em; font-size: 0.9em; }
+.driver-filters .auth-btn-secondary { background: #dfe5f7; color: #3b53a8; }
+.driver-filters .auth-btn-primary { background: #5a73d6; color: #fff; }

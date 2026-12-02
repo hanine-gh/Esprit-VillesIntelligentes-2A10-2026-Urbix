@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Config\Database;
+use App\Models\DemandeStopModel;
 use App\Models\StationModel;
 use App\Models\TrajetModel;
 use PDO;
@@ -13,6 +14,15 @@ use PDOException;
  * ChauffeurController : espace du chauffeur de bus (frontoffice).
  * - Consulter les trajets qui lui sont attribués, avec leurs stations
  * - Ajouter des stations UNIQUEMENT sur ses propres trajets
+ * - Répondre aux demandes de STOP de ses trajets (accepter / refuser)
+ *
+ * Règle métier avancée (réponse aux demandes de STOP) :
+ * - seul le chauffeur du trajet répond, et seulement à une demande "en attente" ;
+ * - on ne répond pas à une demande dont la date est passée ;
+ * - ACCEPTER exige un bus affecté au trajet, en état "disponible" (pas en panne),
+ *   et assez de places : personnes déjà acceptées (même trajet, même date)
+ *   + personnes de la demande <= capacité du bus ;
+ * - le tout dans une transaction (deux réponses simultanées ne dépassent pas la capacité).
  *
  * Sécurité : connecté + type de compte "chauffeur_bus" vérifié en base ;
  * l'appartenance du trajet est vérifiée côté serveur (chauffeur_id = id en session),
@@ -254,5 +264,159 @@ class ChauffeurController extends Controller
             'errors' => $errors,
             'old'    => $old,
         ]);
+    }
+
+    // =====================================
+    // DEMANDES DE STOP DES PASSAGERS (règle métier avancée)
+    // =====================================
+
+    /** Places déjà acceptées, par trajet et par date, pour les trajets de ce chauffeur : ["trajetId|date" => nb] */
+    private function placesAcceptees(int $driverId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT d.trajet_id, d.date_trajet, SUM(d.nb_personnes) AS total
+             FROM demandes_stop d
+             JOIN trajets t ON t.id = d.trajet_id
+             WHERE t.chauffeur_id = :cid AND d.statut = 'acceptee' AND d.date_trajet >= CURDATE()
+             GROUP BY d.trajet_id, d.date_trajet"
+        );
+        $stmt->execute(['cid' => $driverId]);
+
+        $places = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $places[$row['trajet_id'] . '|' . $row['date_trajet']] = (int) $row['total'];
+        }
+        return $places;
+    }
+
+    // index.php?page=demandes-passagers[&statut=en_attente|acceptee|refusee]
+    public function demandesAction(): void
+    {
+        $driverId = $this->requireDriver();
+
+        $statut = isset($_GET['statut']) && is_string($_GET['statut']) && array_key_exists($_GET['statut'], VoyageurController::STATUTS)
+            ? $_GET['statut'] : '';
+
+        // Demandes à venir sur MES trajets, avec le voyageur, la station (ou le lieu) et le bus du trajet
+        $sql = "SELECT d.*, t.code AS trajet_code, t.nom AS trajet_nom, t.heure_depart AS trajet_heure_depart,
+                       s.nom AS station_nom, s.adresse AS station_adresse, s.heure_passage,
+                       u.nom AS voyageur_nom, u.prenom AS voyageur_prenom, u.telephone AS voyageur_telephone,
+                       b.capacite AS bus_capacite, b.matricule AS bus_matricule
+                FROM demandes_stop d
+                JOIN trajets t       ON t.id = d.trajet_id
+                JOIN users u         ON u.id = d.user_id
+                LEFT JOIN stations s ON s.id = d.station_id
+                LEFT JOIN buses b    ON b.id = t.bus_id
+                WHERE t.chauffeur_id = :cid AND d.date_trajet >= CURDATE()";
+        $params = ['cid' => $driverId];
+        if ($statut !== '') {
+            $sql .= ' AND d.statut = :st';
+            $params['st'] = $statut;
+        }
+        $sql .= " ORDER BY (d.statut = 'en_attente') DESC, d.date_trajet, COALESCE(s.heure_passage, t.heure_depart)";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $demandes = array_map([DemandeStopModel::class, 'fromArray'], $stmt->fetchAll());
+
+        $flash = $_SESSION['driver_flash'] ?? null;
+        unset($_SESSION['driver_flash']);
+
+        $this->page  = 'demandes-passagers';
+        $this->title = 'Demandes de passagers | Smart City';
+        $this->render('driver_demandes', [
+            'demandes' => $demandes,
+            'places'   => $this->placesAcceptees($driverId),
+            'statut'   => $statut,
+            'statuts'  => VoyageurController::STATUTS,
+            'flash'    => $flash,
+        ]);
+    }
+
+    // index.php?page=demande-repondre  (POST + CSRF : id, decision = acceptee | refusee)
+    public function repondreAction(): void
+    {
+        $driverId = $this->requireDriver();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            self::redirect('demandes-passagers');
+        }
+        if (!$this->csrfOk()) {
+            $this->driverFlash('error', "Jeton de sécurité invalide. Veuillez réessayer.");
+            self::redirect('demandes-passagers');
+        }
+
+        $decision = isset($_POST['decision']) && is_string($_POST['decision']) ? $_POST['decision'] : '';
+        if (!in_array($decision, ['acceptee', 'refusee'], true)) {
+            $this->driverFlash('error', "Réponse invalide.");
+            self::redirect('demandes-passagers');
+        }
+
+        try {
+            $this->db->beginTransaction();
+
+            // La demande doit concerner UN DE MES trajets (vérifié en base, jamais depuis le formulaire)
+            $stmt = $this->db->prepare(
+                "SELECT d.*, t.bus_id, b.capacite AS bus_capacite, b.statut AS bus_statut
+                 FROM demandes_stop d
+                 JOIN trajets t    ON t.id = d.trajet_id
+                 LEFT JOIN buses b ON b.id = t.bus_id
+                 WHERE d.id = :id AND t.chauffeur_id = :cid
+                 FOR UPDATE"
+            );
+            $stmt->execute(['id' => $this->intFromPost('id'), 'cid' => $driverId]);
+            $row = $stmt->fetch();
+
+            $error = null;
+            if (!$row) {
+                $error = "Cette demande n'existe pas ou ne concerne pas vos trajets.";
+            } elseif ($row['statut'] !== 'en_attente') {
+                $error = "Cette demande a déjà reçu une réponse.";
+            } elseif ($row['date_trajet'] < date('Y-m-d')) {
+                $error = "La date de cette demande est passée.";
+            } elseif ($decision === 'acceptee') {
+                if (empty($row['bus_id'])) {
+                    $error = "Aucun bus n'est affecté à ce trajet : impossible d'accepter la demande.";
+                } elseif ($row['bus_statut'] !== 'disponible') {
+                    $error = "Le bus de ce trajet n'est pas disponible (maintenance ou hors service).";
+                } else {
+                    // Capacité : places déjà acceptées pour ce trajet à cette date
+                    $stmt = $this->db->prepare(
+                        "SELECT COALESCE(SUM(nb_personnes), 0) FROM demandes_stop
+                         WHERE trajet_id = :t AND date_trajet = :d AND statut = 'acceptee'"
+                    );
+                    $stmt->execute(['t' => $row['trajet_id'], 'd' => $row['date_trajet']]);
+                    $deja = (int) $stmt->fetchColumn();
+                    $capacite = (int) $row['bus_capacite'];
+
+                    if ($deja + (int) $row['nb_personnes'] > $capacite) {
+                        $reste = max(0, $capacite - $deja);
+                        $error = "Bus complet : {$deja}/{$capacite} places déjà acceptées, il reste {$reste} place(s) "
+                               . "pour {$row['nb_personnes']} personne(s) demandée(s).";
+                    }
+                }
+            }
+
+            if ($error !== null) {
+                $this->db->rollBack();
+                $this->driverFlash('error', $error);
+                self::redirect('demandes-passagers');
+            }
+
+            $stmt = $this->db->prepare("UPDATE demandes_stop SET statut = :st WHERE id = :id AND statut = 'en_attente'");
+            $stmt->execute(['st' => $decision, 'id' => (int) $row['id']]);
+            $this->db->commit();
+
+            $this->driverFlash('success', $decision === 'acceptee'
+                ? "Demande acceptée : le passager voit maintenant « Acceptée »."
+                : "Demande refusée.");
+        } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('Reponse demande error: ' . $e->getMessage());
+            $this->driverFlash('error', "Une erreur est survenue. Veuillez réessayer.");
+        }
+        self::redirect('demandes-passagers');
     }
 }

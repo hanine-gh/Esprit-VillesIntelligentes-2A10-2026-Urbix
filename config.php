@@ -1,5 +1,5 @@
 <?php
-define('BASE_URL', '/ProjetSmartCity/');
+define('BASE_URL', '/gestionbus/');
 define('ASSETS_URL', BASE_URL . 'app/Views/');
 
 // Fichiers du template d'administration (Mazer) utilisé par le backoffice

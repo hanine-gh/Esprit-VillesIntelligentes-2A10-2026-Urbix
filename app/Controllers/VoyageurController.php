@@ -14,11 +14,13 @@ use PDOException;
  * VoyageurController : espace du simple utilisateur (frontoffice).
  * - Consulter les trajets de bus disponibles (actifs) et leurs stations
  * - Faire une demande de STOP à une station d'un trajet
+ *   (trajet sans station : le voyageur indique le lieu où il attend le bus)
  * - Suivre ses demandes (statut "En attente" : pas encore de réponse côté chauffeur)
  * - Annuler une demande encore en attente
  *
  * Contrôle de saisie de la demande (identique en JS) :
- * - station : obligatoire, doit appartenir au trajet choisi
+ * - station : obligatoire si le trajet a des stations, et doit appartenir à ce trajet
+ * - lieu : obligatoire si le trajet n'a AUCUNE station, 3 à 150 caractères
  * - date du voyage : aujourd'hui ou dans les 30 prochains jours ;
  *   si c'est aujourd'hui, l'heure de passage ne doit pas être déjà dépassée
  * - nombre de personnes : entier de 1 à 10
@@ -111,6 +113,7 @@ class VoyageurController extends Controller
     {
         return [
             'station_id'   => $this->field($post, 'station_id'),
+            'lieu'         => $this->field($post, 'lieu'),
             'date_trajet'  => $this->field($post, 'date_trajet'),
             'nb_personnes' => $this->field($post, 'nb_personnes'),
             'message'      => $this->field($post, 'message'),
@@ -123,14 +126,24 @@ class VoyageurController extends Controller
         $errors  = [];
         $station = null;
 
-        // Station : doit appartenir à CE trajet
-        foreach ($stations as $s) {
-            if ((string) $s->getId() === $d['station_id']) {
-                $station = $s;
+        $sansStation = empty($stations);
+
+        if ($sansStation) {
+            // Trajet sans station : le voyageur indique où il attend le bus
+            $len = mb_strlen($d['lieu']);
+            if ($len < 3 || $len > 150) {
+                $errors[] = "Indiquez le lieu où vous attendez le bus (3 à 150 caractères).";
             }
-        }
-        if (!$station) {
-            $errors[] = "Veuillez choisir une station de ce trajet.";
+        } else {
+            // Station : doit appartenir à CE trajet
+            foreach ($stations as $s) {
+                if ((string) $s->getId() === $d['station_id']) {
+                    $station = $s;
+                }
+            }
+            if (!$station) {
+                $errors[] = "Veuillez choisir une station de ce trajet.";
+            }
         }
 
         // Date : aujourd'hui → +30 jours
@@ -142,6 +155,8 @@ class VoyageurController extends Controller
             $errors[] = "La date du voyage doit être comprise entre aujourd'hui et dans " . self::MAX_DAYS . " jours.";
         } elseif ($station && $date == $today && $station->getHeurePassage() <= date('H:i')) {
             $errors[] = "Le bus est déjà passé à cette station aujourd'hui ({$station->getHeurePassage()}). Choisissez une autre date.";
+        } elseif ($sansStation && $date == $today && $trajet->getHeureArrivee() <= date('H:i')) {
+            $errors[] = "Ce trajet est déjà terminé aujourd'hui ({$trajet->getHeureArrivee()}). Choisissez une autre date.";
         }
 
         if (!ctype_digit($d['nb_personnes']) || (int) $d['nb_personnes'] < 1 || (int) $d['nb_personnes'] > 10) {
@@ -153,7 +168,17 @@ class VoyageurController extends Controller
             $errors[] = "Le message doit contenir entre 5 et 255 caractères.";
         }
 
-        // Pas de doublon en attente
+        // Pas de doublon en attente (trajet sans station : une seule demande par trajet et par date)
+        if ($sansStation && $dateOk) {
+            $stmt = $this->db->prepare(
+                "SELECT COUNT(*) FROM demandes_stop
+                 WHERE user_id = :u AND trajet_id = :t AND station_id IS NULL AND date_trajet = :d AND statut = 'en_attente'"
+            );
+            $stmt->execute(['u' => $userId, 't' => $trajet->getId(), 'd' => $d['date_trajet']]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                $errors[] = "Vous avez déjà une demande en attente pour ce trajet à cette date.";
+            }
+        }
         if ($station && $dateOk) {
             $stmt = $this->db->prepare(
                 "SELECT COUNT(*) FROM demandes_stop
@@ -218,15 +243,13 @@ class VoyageurController extends Controller
             self::redirect('trajets-disponibles');
         }
 
+        // Un trajet sans station reste demandable : le voyageur indique alors son lieu d'attente
         $stations = $this->getStations((int) $trajet->getId());
-        if (!$stations) {
-            $this->voyageurFlash('error', "Ce trajet n'a pas encore de station : impossible de demander un stop.");
-            self::redirect('trajets-disponibles');
-        }
 
         $errors = [];
         $old    = [
             'station_id'   => (string) ($this->intFromQuery('station') ?: ''),
+            'lieu'         => '',
             'date_trajet'  => date('Y-m-d'),
             'nb_personnes' => '1',
             'message'      => '',
@@ -242,7 +265,9 @@ class VoyageurController extends Controller
                 $demande = new DemandeStopModel();
                 $demande->setUserId($userId);
                 $demande->setTrajetId((int) $trajet->getId());
-                $demande->setStationId((int) $old['station_id']);
+                // Avec stations : la station choisie ; sans station : le lieu saisi
+                $demande->setStationId($stations ? (int) $old['station_id'] : null);
+                $demande->setLieu($stations ? null : $old['lieu']);
                 $demande->setDateTrajet($old['date_trajet']);
                 $demande->setNbPersonnes((int) $old['nb_personnes']);
                 $demande->setMessage($old['message'] !== '' ? $old['message'] : null);
@@ -250,13 +275,14 @@ class VoyageurController extends Controller
                 try {
                     // Le statut n'est pas envoyé : la base met 'en_attente' par défaut
                     $stmt = $this->db->prepare(
-                        'INSERT INTO demandes_stop (user_id, trajet_id, station_id, date_trajet, nb_personnes, message)
-                         VALUES (:u, :t, :s, :d, :n, :m)'
+                        'INSERT INTO demandes_stop (user_id, trajet_id, station_id, lieu, date_trajet, nb_personnes, message)
+                         VALUES (:u, :t, :s, :l, :d, :n, :m)'
                     );
                     $stmt->execute([
                         'u' => $demande->getUserId(),
                         't' => $demande->getTrajetId(),
                         's' => $demande->getStationId(),
+                        'l' => $demande->getLieu(),
                         'd' => $demande->getDateTrajet(),
                         'n' => $demande->getNbPersonnes(),
                         'm' => $demande->getMessage(),
@@ -289,13 +315,13 @@ class VoyageurController extends Controller
         $userId = $this->requireVoyageur();
 
         $stmt = $this->db->prepare(
-            'SELECT d.*, t.code AS trajet_code, t.nom AS trajet_nom,
+            'SELECT d.*, t.code AS trajet_code, t.nom AS trajet_nom, t.heure_depart AS trajet_heure_depart,
                     s.nom AS station_nom, s.adresse AS station_adresse, s.heure_passage
              FROM demandes_stop d
-             JOIN trajets t  ON t.id = d.trajet_id
-             JOIN stations s ON s.id = d.station_id
+             JOIN trajets t       ON t.id = d.trajet_id
+             LEFT JOIN stations s ON s.id = d.station_id   -- LEFT JOIN : une demande peut ne pas avoir de station
              WHERE d.user_id = :u
-             ORDER BY d.date_trajet DESC, s.heure_passage DESC'
+             ORDER BY d.date_trajet DESC, COALESCE(s.heure_passage, t.heure_depart) DESC'
         );
         $stmt->execute(['u' => $userId]);
         $demandes = array_map([DemandeStopModel::class, 'fromArray'], $stmt->fetchAll());

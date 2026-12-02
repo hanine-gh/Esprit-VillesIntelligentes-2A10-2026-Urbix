@@ -1,171 +1,21 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+$action = $action ?? 'reserver';
+$vehicules = $vehicules ?? [];
+$locations = $locations ?? [];
+$erreur = $erreur ?? '';
 
-$model = new MobiliteModel();
-$state = $state ?? $model->getState();
-$action = $action ?? ($_GET['action'] ?? 'reserver');
-$vehicules = $state['vehicules'] ?? [];
-$locations = $state['locations'] ?? [];
+$selectedVehiculeId = (int)($_GET['vehicule'] ?? 0);
+$selectedLocationId = (int)($_GET['loc'] ?? 0);
 
-$selectedVehiculeId = $_GET['vehicule'] ?? ($state['selectedVehiculeId'] ?? 'V1');
-$selectedLocationId = $_GET['loc'] ?? ($state['selectedLocationId'] ?? ($locations[0]['id'] ?? ''));
-
-$messageErreur = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $postAction = $_POST['action_type'] ?? $action;
-
-    if ($postAction === 'reserver') {
-        $vId = $_POST['vehicule_id'] ?? '';
-        $stationRetour = trim($_POST['station_retour'] ?? 'Station Centre Ville');
-        $duree = max(1, (int)($_POST['duree_heures'] ?? 1));
-
-        foreach ($vehicules as &$v) {
-            if (($v['id'] ?? '') === $vId && ($v['statut'] ?? '') === 'disponible') {
-                $v['statut'] = 'reserve';
-                $montant = $duree * (float)($v['tarifHeure'] ?? 0);
-                $locId = 'LOC-' . rand(1000, 9999);
-                $pin = (string)rand(1000, 9999);
-
-                $locations[] = [
-                    'id' => $locId,
-                    'vehiculeId' => $v['id'],
-                    'vehiculeNom' => $v['nom'],
-                    'vehiculeType' => $v['type'],
-                    'stationDepart' => $v['station'],
-                    'stationRetour' => $stationRetour,
-                    'dureeHeures' => $duree,
-                    'montant' => $montant,
-                    'codePin' => $pin,
-                    'statut' => 'reserve',
-                    'annulee' => false,
-                    'elapsedSec' => 0
-                ];
-                $state['selectedVehiculeId'] = $v['id'];
-                $state['selectedLocationId'] = $locId;
-                break;
-            }
-        }
-        unset($v);
-    } elseif ($postAction === 'demarrer') {
-        $locId = $_POST['location_id'] ?? '';
-        $pinSaisi = trim($_POST['code_pin'] ?? '');
-        foreach ($locations as &$l) {
-            if (($l['id'] ?? '') === $locId && ($l['statut'] ?? '') === 'reserve') {
-                if (($l['codePin'] ?? '') !== $pinSaisi) {
-                    $messageErreur = 'Code PIN incorrect.';
-                    break;
-                }
-                $l['statut'] = 'encours';
-                foreach ($vehicules as &$v) {
-                    if (($v['id'] ?? '') === ($l['vehiculeId'] ?? '')) {
-                        $v['statut'] = 'encours';
-                        break;
-                    }
-                }
-                unset($v);
-                break;
-            }
-        }
-        unset($l);
-    } elseif ($postAction === 'prolonger') {
-        $locId = $_POST['location_id'] ?? '';
-        $heuresAjout = max(1, (int)($_POST['heures_ajout'] ?? 1));
-        foreach ($locations as &$l) {
-            if (($l['id'] ?? '') === $locId && in_array($l['statut'] ?? '', ['reserve', 'encours'], true)) {
-                $l['dureeHeures'] = (int)($l['dureeHeures'] ?? 1) + $heuresAjout;
-                $tarifUnitaire = 0;
-                foreach ($vehicules as $v) {
-                    if (($v['id'] ?? '') === ($l['vehiculeId'] ?? '')) {
-                        $tarifUnitaire = (float)($v['tarifHeure'] ?? 0);
-                        break;
-                    }
-                }
-                if ($tarifUnitaire <= 0 && (int)($l['dureeHeures'] ?? 1) > $heuresAjout) {
-                    $tarifUnitaire = (float)($l['montant'] ?? 0) / ((int)$l['dureeHeures'] - $heuresAjout);
-                }
-                $l['montant'] = (int)$l['dureeHeures'] * $tarifUnitaire;
-                break;
-            }
-        }
-        unset($l);
-    } elseif ($postAction === 'incident') {
-        $locId = $_POST['location_id'] ?? '';
-        $desc = trim($_POST['description'] ?? 'Incident signalé');
-        foreach ($locations as &$l) {
-            if (($l['id'] ?? '') === $locId) {
-                $l['incident'] = $desc;
-                $l['statut'] = 'termine';
-                foreach ($vehicules as &$v) {
-                    if (($v['id'] ?? '') === ($l['vehiculeId'] ?? '')) {
-                        $v['statut'] = 'maintenance';
-                        break;
-                    }
-                }
-                unset($v);
-                break;
-            }
-        }
-        unset($l);
-    } elseif ($postAction === 'terminer') {
-        $locId = $_POST['location_id'] ?? '';
-        $note = max(1, min(5, (int)($_POST['note'] ?? 5)));
-        foreach ($locations as &$l) {
-            if (($l['id'] ?? '') === $locId) {
-                $l['statut'] = 'termine';
-                $l['noteDonnee'] = $note;
-                foreach ($vehicules as &$v) {
-                    if (($v['id'] ?? '') === ($l['vehiculeId'] ?? '')) {
-                        $v['statut'] = 'disponible';
-                        $v['station'] = $l['stationRetour'] ?? $v['station'];
-                        $v['avisCount'] = (int)($v['avisCount'] ?? 0) + 1;
-                        break;
-                    }
-                }
-                unset($v);
-                break;
-            }
-        }
-        unset($l);
-    } elseif ($postAction === 'annuler') {
-        $locId = $_POST['location_id'] ?? '';
-        foreach ($locations as &$l) {
-            if (($l['id'] ?? '') === $locId) {
-                $l['statut'] = 'termine';
-                $l['annulee'] = true;
-                foreach ($vehicules as &$v) {
-                    if (($v['id'] ?? '') === ($l['vehiculeId'] ?? '') && in_array($v['statut'] ?? '', ['reserve', 'encours'], true)) {
-                        $v['statut'] = 'disponible';
-                        break;
-                    }
-                }
-                unset($v);
-                break;
-            }
-        }
-        unset($l);
-    }
-
-    if ($messageErreur === '') {
-        $state['vehicules'] = $vehicules;
-        $state['locations'] = $locations;
-        $model->saveState($state);
-        header('Location: index.php?page=mobilite');
-        exit;
-    }
-}
-
-$titresAction = [
+$titres = [
     'reserver' => 'Réserver un véhicule',
     'demarrer' => 'Déverrouiller / Démarrer une location',
     'prolonger' => 'Prolonger une location',
     'incident' => 'Signaler un incident',
     'terminer' => 'Terminer et noter une location',
-    'annuler' => 'Annuler une location'
+    'annuler' => 'Supprimer une location',
 ];
-$titrePage = $titresAction[$action] ?? 'Action Mobilité';
+$titrePage = $titres[$action] ?? 'Action Mobilité';
 ?>
 <!DOCTYPE HTML>
 <html>
@@ -201,24 +51,24 @@ $titrePage = $titresAction[$action] ?? 'Action Mobilité';
 									<a href="index.php?page=mobilite-prolonger" class="button <?= $action === 'prolonger' ? '' : 'alt' ?> small">Prolonger</a>
 									<a href="index.php?page=mobilite-incident" class="button <?= $action === 'incident' ? '' : 'alt' ?> small">Incident</a>
 									<a href="index.php?page=mobilite-terminer" class="button <?= $action === 'terminer' ? '' : 'alt' ?> small">Terminer</a>
-									<a href="index.php?page=mobilite-annuler" class="button <?= $action === 'annuler' ? '' : 'alt' ?> small">Annuler</a>
+									<a href="index.php?page=mobilite-annuler" class="button <?= $action === 'annuler' ? '' : 'alt' ?> small">Supprimer</a>
 								</div>
 
-								<?php if ($messageErreur !== ''): ?>
-									<p style="color:#b42318; font-weight:700;"><?= htmlspecialchars($messageErreur) ?></p>
-								<?php endif; ?>
+								<p id="jsErrorMsg" style="color:#b42318; font-weight:700; display:<?= $erreur !== '' ? 'block' : 'none' ?>;">
+									<?= htmlspecialchars($erreur) ?>
+								</p>
 
 								<?php if ($action === 'reserver'): ?>
-									<form method="POST" action="index.php?page=mobilite-reserver">
+									<form id="mobiliteActionForm" method="POST" action="index.php?page=mobilite-reserver">
 										<input type="hidden" name="action_type" value="reserver" />
 										<div class="row gtr-50">
 											<div class="col-6 col-12-small">
 												<label for="vehicule_id">Véhicule disponible</label>
-												<select name="vehicule_id" id="vehicule_id">
+												<select name="vehicule_id" id="vehicule_id" required>
 													<?php foreach ($vehicules as $v): ?>
 														<?php if (($v['statut'] ?? '') === 'disponible'): ?>
-															<option value="<?= htmlspecialchars($v['id']) ?>" <?= ($v['id'] === $selectedVehiculeId) ? 'selected' : '' ?>>
-																<?= htmlspecialchars($v['nom']) ?> — <?= htmlspecialchars((string)$v['tarifHeure']) ?> DT/h (<?= htmlspecialchars($v['station']) ?>)
+															<option value="<?= (int)$v['id'] ?>" <?= ((int)$v['id'] === $selectedVehiculeId) ? 'selected' : '' ?>>
+																<?= htmlspecialchars($v['nom']) ?> — <?= number_format((float)$v['tarif_heure'], 2) ?> DT/h (<?= htmlspecialchars($v['station']) ?>)
 															</option>
 														<?php endif; ?>
 													<?php endforeach; ?>
@@ -226,7 +76,7 @@ $titrePage = $titresAction[$action] ?? 'Action Mobilité';
 											</div>
 											<div class="col-6 col-12-small">
 												<label for="station_retour">Station de retour</label>
-												<select name="station_retour" id="station_retour">
+												<select name="station_retour" id="station_retour" required>
 													<option value="Station Centre Ville">Station Centre Ville</option>
 													<option value="Station Campus Nord">Station Campus Nord</option>
 													<option value="Station Gare Centrale">Station Gare Centrale</option>
@@ -234,7 +84,7 @@ $titrePage = $titresAction[$action] ?? 'Action Mobilité';
 												</select>
 											</div>
 											<div class="col-6 col-12-small">
-												<label for="duree_heures">Durée (heures)</label>
+												<label for="duree_heures">Durée (1 à 24 heures)</label>
 												<input type="number" name="duree_heures" id="duree_heures" min="1" max="24" value="1" required />
 											</div>
 											<div class="col-12">
@@ -243,15 +93,15 @@ $titrePage = $titresAction[$action] ?? 'Action Mobilité';
 										</div>
 									</form>
 								<?php else: ?>
-									<form method="POST" action="index.php?page=mobilite-<?= htmlspecialchars($action) ?>">
+									<form id="mobiliteActionForm" method="POST" action="index.php?page=mobilite-<?= htmlspecialchars($action) ?>">
 										<input type="hidden" name="action_type" value="<?= htmlspecialchars($action) ?>" />
 										<div class="row gtr-50">
 											<div class="col-6 col-12-small">
 												<label for="location_id">Location concernée</label>
 												<select name="location_id" id="location_id" required>
 													<?php foreach ($locations as $l): ?>
-														<option value="<?= htmlspecialchars($l['id']) ?>" <?= ($l['id'] === $selectedLocationId) ? 'selected' : '' ?>>
-															<?= htmlspecialchars($l['id']) ?> — <?= htmlspecialchars($l['vehiculeNom']) ?> (<?= htmlspecialchars($l['statut']) ?>, PIN: <?= htmlspecialchars($l['codePin']) ?>)
+														<option value="<?= (int)$l['id'] ?>" <?= ((int)$l['id'] === $selectedLocationId) ? 'selected' : '' ?>>
+															#<?= (int)$l['id'] ?> — <?= htmlspecialchars($l['vehicule_nom']) ?> (<?= htmlspecialchars($l['statut']) ?>, PIN: <?= htmlspecialchars($l['code_pin']) ?>)
 														</option>
 													<?php endforeach; ?>
 												</select>
@@ -259,23 +109,23 @@ $titrePage = $titresAction[$action] ?? 'Action Mobilité';
 
 											<?php if ($action === 'demarrer'): ?>
 												<div class="col-6 col-12-small">
-													<label for="code_pin">Code PIN</label>
-													<input type="text" name="code_pin" id="code_pin" maxlength="4" placeholder="Ex: 1234" required />
+													<label for="code_pin">Code PIN (4 chiffres)</label>
+													<input type="text" name="code_pin" id="code_pin" maxlength="4" pattern="\d{4}" placeholder="Ex: 1234" required />
 												</div>
 											<?php elseif ($action === 'prolonger'): ?>
 												<div class="col-6 col-12-small">
-													<label for="heures_ajout">Heures supplémentaires</label>
+													<label for="heures_ajout">Heures supplémentaires (1 à 12h)</label>
 													<input type="number" name="heures_ajout" id="heures_ajout" min="1" max="12" value="1" required />
 												</div>
 											<?php elseif ($action === 'incident'): ?>
 												<div class="col-6 col-12-small">
-													<label for="description">Description de l'incident</label>
-													<input type="text" name="description" id="description" placeholder="Ex: Batterie faible / crevaison" required />
+													<label for="description">Description de l'incident (min. 5 caractères)</label>
+													<input type="text" name="description" id="description" minlength="5" placeholder="Ex: Batterie faible / crevaison" required />
 												</div>
 											<?php elseif ($action === 'terminer'): ?>
 												<div class="col-6 col-12-small">
 													<label for="note">Note (1 à 5)</label>
-													<select name="note" id="note">
+													<select name="note" id="note" required>
 														<option value="5">5 / 5</option>
 														<option value="4">4 / 5</option>
 														<option value="3">3 / 5</option>
@@ -302,5 +152,39 @@ $titrePage = $titresAction[$action] ?? 'Action Mobilité';
 
 		<?php include __DIR__ . '/../includes/auth-modal.php'; ?>
 		<?php include __DIR__ . '/../includes/scripts.php'; ?>
+		<script>
+			(function () {
+				const form = document.getElementById('mobiliteActionForm');
+				const errBox = document.getElementById('jsErrorMsg');
+				if (!form || !errBox) return;
+
+				form.addEventListener('submit', function (e) {
+					const action = form.querySelector('input[name="action_type"]')?.value || '';
+					let msg = '';
+
+					if (action === 'reserver') {
+						const v = document.getElementById('vehicule_id');
+						const d = parseInt(document.getElementById('duree_heures')?.value || '0', 10);
+						if (!v || !v.value) msg = 'Aucun véhicule disponible sélectionné.';
+						else if (isNaN(d) || d < 1 || d > 24) msg = 'La durée doit être comprise entre 1 et 24 heures.';
+					} else if (action === 'demarrer') {
+						const pin = (document.getElementById('code_pin')?.value || '').trim();
+						if (!/^\d{4}$/.test(pin)) msg = 'Le code PIN doit contenir exactement 4 chiffres.';
+					} else if (action === 'prolonger') {
+						const h = parseInt(document.getElementById('heures_ajout')?.value || '0', 10);
+						if (isNaN(h) || h < 1 || h > 12) msg = 'Les heures supplémentaires doivent être entre 1 et 12.';
+					} else if (action === 'incident') {
+						const desc = (document.getElementById('description')?.value || '').trim();
+						if (desc.length < 5) msg = 'La description doit contenir au moins 5 caractères.';
+					}
+
+					if (msg !== '') {
+						e.preventDefault();
+						errBox.textContent = msg;
+						errBox.style.display = 'block';
+					}
+				});
+			})();
+		</script>
 	</body>
 </html>

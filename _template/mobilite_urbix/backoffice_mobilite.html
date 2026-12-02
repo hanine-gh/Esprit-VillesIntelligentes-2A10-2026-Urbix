@@ -1,706 +1,295 @@
+<?php
+$vehicules = $vehicules ?? [];
+$locations = $locations ?? [];
+$flash = $flash ?? null;
+
+$totalVehicules = count($vehicules);
+$dispos = count(array_filter($vehicules, fn($v) => ($v['statut'] ?? '') === 'disponible'));
+$actives = count(array_filter($vehicules, fn($v) => in_array($v['statut'] ?? '', ['reserve', 'encours'], true)));
+$maint = count(array_filter($vehicules, fn($v) => ($v['statut'] ?? '') === 'maintenance'));
+$revenus = array_reduce($locations, fn($acc, $l) => $acc + (float)($l['montant'] ?? 0), 0.0);
+?>
 <!DOCTYPE HTML>
-<html lang="fr">
+<html>
 	<head>
-		<title>Manage Mobilité | Urbix Back-Office</title>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<?php include __DIR__ . '/../includes/head.php'; ?>
+		<title>Back-Office Mobilité &amp; Flotte - URBIX</title>
 		<style>
-			:root {
-				--bg-main: #0b1021;
-				--bg-sidebar: #090d1a;
-				--bg-card: rgba(20, 28, 52, 0.85);
-				--bg-input: rgba(11, 16, 33, 0.75);
-				--border-color: rgba(148, 163, 184, 0.16);
-				--text-main: #f1f5f9;
-				--text-muted: #94a3b8;
-				--accent: #3b82f6;
-				--accent-hover: #2563eb;
-				--success: #16a34a;
-				--danger: #dc2626;
-				--warning: #d97706;
-			}
-
-			body.light-mode {
-				--bg-main: #f1f5f9;
-				--bg-sidebar: #ffffff;
-				--bg-card: #ffffff;
-				--bg-input: #f8fafc;
-				--border-color: #cbd5e1;
-				--text-main: #0f172a;
-				--text-muted: #475569;
-			}
-
-			* {
-				box-sizing: border-box;
-				margin: 0;
-				padding: 0;
-			}
-
-			body {
-				font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-				background: radial-gradient(circle at top right, #172554 0%, var(--bg-main) 55%);
-				color: var(--text-main);
-				min-height: 100vh;
-				display: flex;
-			}
-
-			/* Sidebar */
-			.sidebar {
-				width: 235px;
-				min-height: 100vh;
-				background: var(--bg-sidebar);
-				border-right: 1px solid var(--border-color);
-				padding: 1.25rem 0.9rem;
-				display: flex;
-				flex-direction: column;
-				gap: 1.25rem;
-				flex-shrink: 0;
-			}
-
-			.brand-row {
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				padding: 0 0.4rem;
-			}
-
-			.brand-title {
-				font-size: 1.15rem;
+			.bo-alert {
+				padding: 0.9em 1.2em;
+				border-radius: 6px;
+				margin-bottom: 1.5em;
 				font-weight: 700;
-				color: var(--accent);
-				text-decoration: none;
+			}
+			.bo-alert-ok {
+				background: #e6f7ed;
+				color: #1e7e46;
+				border: 1px solid #a6e3bf;
+			}
+			.bo-alert-err {
+				background: #fdecec;
+				color: #b42318;
+				border: 1px solid #f5b5b0;
+			}
+			.bo-kpis {
 				display: flex;
-				align-items: center;
-				gap: 0.45rem;
+				flex-wrap: wrap;
+				gap: 1em;
+				margin-bottom: 1.5em;
 			}
-
-			.theme-switch {
-				display: inline-flex;
-				align-items: center;
-				gap: 0.35rem;
-				font-size: 0.75rem;
-				color: var(--text-muted);
+			.bo-kpi {
+				flex: 1 1 150px;
+				border: 1px solid #dfe3e6;
+				border-radius: 6px;
+				padding: 1em;
+				background: #f8f9fb;
 			}
-
-			.theme-switch input {
-				cursor: pointer;
-			}
-
-			.nav-label {
-				font-size: 0.72rem;
-				text-transform: uppercase;
-				letter-spacing: 0.08em;
-				color: var(--text-muted);
-				padding: 0 0.65rem;
-				margin-bottom: 0.35rem;
-			}
-
-			.nav-list {
-				list-style: none;
-				display: flex;
-				flex-direction: column;
-				gap: 0.2rem;
-			}
-
-			.nav-list a {
-				display: flex;
-				align-items: center;
-				gap: 0.65rem;
-				padding: 0.58rem 0.75rem;
-				border-radius: 8px;
-				color: var(--text-muted);
-				text-decoration: none;
-				font-size: 0.9rem;
-				font-weight: 500;
-				transition: 0.15s ease;
-			}
-
-			.nav-list a:hover {
-				background: rgba(59, 130, 246, 0.12);
-				color: var(--text-main);
-			}
-
-			.nav-list a.active {
-				background: var(--accent);
-				color: #ffffff;
-			}
-
-			.nav-sep {
-				height: 1px;
-				background: var(--border-color);
-				margin: 0.45rem 0.5rem;
-			}
-
-			/* Main content */
-			.main-content {
-				flex: 1;
-				padding: 2rem 2.5rem;
-				max-width: 1320px;
-				overflow-x: hidden;
-			}
-
-			.page-header {
-				margin-bottom: 1.75rem;
-			}
-
-			.page-header h1 {
-				font-size: 1.75rem;
-				font-weight: 700;
-				margin-bottom: 0.25rem;
-			}
-
-			.page-header p {
-				color: var(--text-muted);
-				font-size: 0.92rem;
-			}
-
-			.card {
-				background: var(--bg-card);
-				border: 1px solid var(--border-color);
-				border-radius: 12px;
-				padding: 1.5rem;
-				margin-bottom: 1.5rem;
-			}
-
-			.card h2 {
-				font-size: 1.15rem;
-				font-weight: 600;
-				margin-bottom: 1.1rem;
-			}
-
-			/* KPIs */
-			.kpi-grid {
-				display: grid;
-				grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-				gap: 1rem;
-			}
-
-			.kpi-box {
-				background: var(--bg-input);
-				border: 1px solid var(--border-color);
-				border-radius: 10px;
-				padding: 1rem;
-			}
-
-			.kpi-box .val {
-				font-size: 1.5rem;
-				font-weight: 700;
+			.bo-kpi strong {
 				display: block;
+				font-size: 1.35em;
+				color: #2e383f;
 			}
-
-			.kpi-box .lbl {
-				font-size: 0.78rem;
-				color: var(--text-muted);
-				text-transform: uppercase;
-			}
-
-			/* Form */
-			.form-grid {
-				display: grid;
-				grid-template-columns: repeat(2, minmax(220px, 1fr));
-				gap: 1rem 1.25rem;
-			}
-
-			@media (max-width: 768px) {
-				body { flex-direction: column; }
-				.sidebar { width: 100%; min-height: auto; }
-				.form-grid { grid-template-columns: 1fr; }
-				.main-content { padding: 1.25rem; }
-			}
-
-			.field {
-				display: flex;
-				flex-direction: column;
-				gap: 0.4rem;
-			}
-
-			.field label {
-				font-size: 0.85rem;
-				color: var(--text-muted);
-				font-weight: 500;
-			}
-
-			.field input,
-			.field select {
-				background: var(--bg-input);
-				border: 1px solid var(--border-color);
-				border-radius: 7px;
-				padding: 0.65rem 0.8rem;
-				color: var(--text-main);
-				font-size: 0.9rem;
-				outline: none;
-			}
-
-			.field input:focus,
-			.field select:focus {
-				border-color: var(--accent);
-			}
-
-			.btn {
-				border: none;
-				border-radius: 7px;
-				padding: 0.55rem 1rem;
-				font-size: 0.86rem;
-				font-weight: 600;
-				cursor: pointer;
-				color: #ffffff;
-				background: var(--accent);
-				transition: 0.15s ease;
-			}
-
-			.btn:hover { background: var(--accent-hover); }
-			.btn-edit { background: var(--success); padding: 0.35rem 0.7rem; font-size: 0.78rem; }
-			.btn-delete { background: var(--danger); padding: 0.35rem 0.7rem; font-size: 0.78rem; }
-			.btn-maint { background: var(--warning); padding: 0.35rem 0.7rem; font-size: 0.78rem; }
-			.btn-secondary { background: #334155; }
-
-			.actions-row {
-				margin-top: 1.15rem;
-				display: flex;
-				gap: 0.75rem;
+			.bo-inline-form {
+				display: inline-flex;
 				flex-wrap: wrap;
+				gap: 0.4em;
+				align-items: center;
 			}
-
-			/* Table */
-			.table-wrap {
-				width: 100%;
-				overflow-x: auto;
-			}
-
-			table {
-				width: 100%;
-				border-collapse: collapse;
-				font-size: 0.88rem;
-			}
-
-			th, td {
-				padding: 0.8rem 0.75rem;
-				border-bottom: 1px solid var(--border-color);
-				text-align: left;
-				vertical-align: middle;
-			}
-
-			th {
-				color: var(--text-muted);
-				font-weight: 600;
-				font-size: 0.82rem;
-			}
-
-			.badge {
-				display: inline-block;
-				padding: 0.2rem 0.55rem;
-				border-radius: 5px;
-				font-size: 0.74rem;
-				font-weight: 700;
-				text-transform: uppercase;
-			}
-
-			.b-dispo { background: rgba(22, 163, 74, 0.2); color: #4ade80; }
-			.b-reserve { background: rgba(217, 119, 6, 0.2); color: #fbbf24; }
-			.b-encours { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
-			.b-maint { background: rgba(220, 38, 38, 0.2); color: #f87171; }
-			.b-termine { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
-
-			.inline-num {
-				width: 72px;
-				background: var(--bg-input);
-				border: 1px solid var(--border-color);
-				border-radius: 5px;
-				padding: 0.3rem 0.45rem;
-				color: var(--text-main);
-				font-size: 0.82rem;
-			}
-
-			.cell-actions {
-				display: flex;
-				gap: 0.4rem;
-				flex-wrap: wrap;
-			}
-
-			.feedback {
-				display: none;
-				background: rgba(22, 163, 74, 0.16);
-				border: 1px solid rgba(74, 222, 128, 0.4);
-				color: #bbf7d0;
-				padding: 0.75rem 1rem;
-				border-radius: 8px;
-				margin-bottom: 1.25rem;
-				font-size: 0.88rem;
+			.bo-inline-form input,
+			.bo-inline-form select {
+				width: auto !important;
+				min-width: 90px;
+				height: 2.2em !important;
+				padding: 0 0.5em !important;
+				font-size: 0.85em !important;
 			}
 		</style>
 	</head>
-	<body>
-		<aside class="sidebar">
-			<div class="brand-row">
-				<a href="backoffice_mobilite.html" class="brand-title"><span>⚡</span> Urbix</a>
-				<label class="theme-switch">
-					<span>☀️</span>
-					<input type="checkbox" id="toggleTheme" />
-					<span>🌙</span>
-				</label>
-			</div>
+	<body class="is-preload">
+		<div id="page-wrapper">
 
-			<div>
-				<div class="nav-label">Menu</div>
-				<ul class="nav-list">
-					<li><a href="#sec-kpis">📊 Dashboard</a></li>
-					<li><a href="#sec-locations">📦 Louages</a></li>
-					<li><a href="#sec-flotte">🏍️ Drivers / Flotte</a></li>
-					<li><a href="#sec-ajout">📍 Stations &amp; Parc</a></li>
-					<li><a href="#sec-locations">🗺️ Routes</a></li>
-					<li><a href="#sec-locations">🕒 Schedules</a></li>
-					<li><a href="#sec-locations">📋 Reservations</a></li>
-					<li><a href="#sec-flotte" class="active">🏷️ Prices &amp; Mobilité</a></li>
-					<li><a href="#sec-locations">💬 Complaints</a></li>
-					<li class="nav-sep"></li>
-					<li><a href="mobilite.html">↗️ Front-Office Client</a></li>
-				</ul>
-			</div>
-		</aside>
-
-		<main class="main-content">
-			<div class="page-header">
-				<h1>Manage mobilité &amp; flotte</h1>
-				<p>Add, update, and supervise Urbix vehicles (Moto, Trottinette, Vélo) and active rentals.</p>
-			</div>
-
-			<div id="feedbackBox" class="feedback"></div>
-
-			<section class="card" id="sec-kpis">
-				<h2>Indicateurs clés</h2>
-				<div class="kpi-grid" id="kpiContainer"></div>
-			</section>
-
-			<section class="card" id="sec-ajout">
-				<h2>Add a vehicle</h2>
-				<form id="formAjoutVehicule">
-					<div class="form-grid">
-						<div class="field">
-							<label for="newNom">Vehicle name</label>
-							<input type="text" id="newNom" placeholder="Ex: Moto Urbix R300" required />
-						</div>
-						<div class="field">
-							<label for="newType">Category</label>
-							<select id="newType">
-								<option value="moto">Moto</option>
-								<option value="trottinette">Trottinette</option>
-								<option value="velo">Vélo</option>
-							</select>
-						</div>
-						<div class="field">
-							<label for="newTarif">Hourly rate (DT/h)</label>
-							<input type="number" id="newTarif" min="1" step="0.5" value="10" required />
-						</div>
-						<div class="field">
-							<label for="newAutonomie">Battery / Autonomy</label>
-							<input type="text" id="newAutonomie" value="100%" required />
-						</div>
-						<div class="field">
-							<label for="newStation">Station</label>
-							<select id="newStation">
-								<option value="Station Centre Ville">Station Centre Ville</option>
-								<option value="Station Campus Nord">Station Campus Nord</option>
-								<option value="Station Gare Centrale">Station Gare Centrale</option>
-								<option value="Station Parc Urbain">Station Parc Urbain</option>
-							</select>
-						</div>
-						<div class="field">
-							<label for="newImage">Image file</label>
-							<select id="newImage">
-								<option value="../images/urbix-moto.png">urbix-moto.png</option>
-								<option value="../images/voltrider.png">voltrider.png</option>
-								<option value="../images/scootcity.png">scootcity.png</option>
-								<option value="../images/glidemax.png">glidemax.png</option>
-								<option value="../images/velo-vassist.png">velo-vassist.png</option>
-								<option value="../images/ecoride.png">ecoride.png</option>
-							</select>
-						</div>
+			<header id="header">
+				<div class="logo container">
+					<div>
+						<h1><a href="index.php?page=mobilite" id="logo">URBIX</a></h1>
+						<p>Back-Office — Gestion Flotte &amp; Locations</p>
 					</div>
-					<div class="actions-row">
-						<button type="submit" class="btn">Add vehicle</button>
-						<a href="mobilite.html" class="btn btn-secondary" style="text-decoration:none;">Open Front-Office</a>
+				</div>
+			</header>
+
+			<?php include __DIR__ . '/../includes/navbar.php'; ?>
+
+			<section id="main">
+				<div class="container">
+					<div class="row gtr-200">
+
+						<?php if (!empty($flash)): ?>
+							<div class="col-12">
+								<div class="bo-alert <?= !empty($flash['ok']) ? 'bo-alert-ok' : 'bo-alert-err' ?>">
+									<?= htmlspecialchars($flash['message'] ?? '') ?>
+								</div>
+							</div>
+						<?php endif; ?>
+
+						<div class="col-12">
+							<section class="box">
+								<h2 class="major"><span>Tableau de bord Mobilité</span></h2>
+								<div style="margin-bottom:1.2em;">
+									<a href="index.php?page=mobilite" class="button alt small">← Retour Front-Office</a>
+								</div>
+								<div class="bo-kpis">
+									<div class="bo-kpi"><strong><?= $totalVehicules ?></strong><span>Total véhicules</span></div>
+									<div class="bo-kpi"><strong><?= $dispos ?></strong><span>Disponibles</span></div>
+									<div class="bo-kpi"><strong><?= $actives ?></strong><span>Locations actives</span></div>
+									<div class="bo-kpi"><strong><?= $maint ?></strong><span>En maintenance</span></div>
+									<div class="bo-kpi"><strong><?= number_format($revenus, 2) ?> DT</strong><span>Revenus</span></div>
+								</div>
+							</section>
+						</div>
+
+						<div class="col-12">
+							<section class="box">
+								<h2 class="major"><span>Ajouter un véhicule (Create)</span></h2>
+								<p id="boFormError" class="bo-alert bo-alert-err" style="display:none;"></p>
+								<form id="formAddVehicule" method="POST" action="index.php?page=backoffice-mobilite">
+									<input type="hidden" name="bo_action" value="create_vehicule" />
+									<div class="row gtr-50">
+										<div class="col-6 col-12-small">
+											<label for="bo_nom">Nom du véhicule</label>
+											<input type="text" name="nom" id="bo_nom" minlength="3" placeholder="Ex: Moto Urbix R300" required />
+										</div>
+										<div class="col-6 col-12-small">
+											<label for="bo_type">Type</label>
+											<select name="type" id="bo_type" required>
+												<option value="moto">Moto</option>
+												<option value="trottinette">Trottinette</option>
+												<option value="velo">Vélo</option>
+											</select>
+										</div>
+										<div class="col-4 col-12-small">
+											<label for="bo_tarif">Tarif / heure (DT)</label>
+											<input type="number" name="tarif_heure" id="bo_tarif" min="1" step="0.5" value="10" required />
+										</div>
+										<div class="col-4 col-12-small">
+											<label for="bo_autonomie">Autonomie</label>
+											<input type="text" name="autonomie" id="bo_autonomie" value="100%" required />
+										</div>
+										<div class="col-4 col-12-small">
+											<label for="bo_station">Station</label>
+											<select name="station" id="bo_station" required>
+												<option value="Station Centre Ville">Station Centre Ville</option>
+												<option value="Station Campus Nord">Station Campus Nord</option>
+												<option value="Station Gare Centrale">Station Gare Centrale</option>
+												<option value="Station Parc Urbain">Station Parc Urbain</option>
+											</select>
+										</div>
+										<div class="col-6 col-12-small">
+											<label for="bo_image">Image</label>
+											<select name="image" id="bo_image">
+												<option value="urbix-moto.png">urbix-moto.png</option>
+												<option value="voltrider.png">voltrider.png</option>
+												<option value="scootcity.png">scootcity.png</option>
+												<option value="glidemax.png">glidemax.png</option>
+												<option value="velo-vassist.png">velo-vassist.png</option>
+												<option value="ecoride.png">ecoride.png</option>
+											</select>
+										</div>
+										<div class="col-12">
+											<button type="submit" class="button small">Enregistrer le véhicule</button>
+										</div>
+									</div>
+								</form>
+							</section>
+						</div>
+
+						<div class="col-12">
+							<section class="box">
+								<h2 class="major"><span>Liste des véhicules (Read / Update / Delete)</span></h2>
+								<div class="table-wrapper">
+									<table>
+										<thead>
+											<tr>
+												<th>ID</th>
+												<th>Nom</th>
+												<th>Type</th>
+												<th>Station</th>
+												<th>Tarif &amp; Statut</th>
+												<th>Suppression</th>
+											</tr>
+										</thead>
+										<tbody>
+											<?php foreach ($vehicules as $v): ?>
+												<tr>
+													<td>#<?= (int)$v['id'] ?></td>
+													<td><strong><?= htmlspecialchars($v['nom']) ?></strong></td>
+													<td><?= strtoupper(htmlspecialchars($v['type'])) ?></td>
+													<td><?= htmlspecialchars($v['station']) ?></td>
+													<td>
+														<form method="POST" action="index.php?page=backoffice-mobilite" class="bo-inline-form">
+															<input type="hidden" name="bo_action" value="update_vehicule" />
+															<input type="hidden" name="id" value="<?= (int)$v['id'] ?>" />
+															<input type="number" name="tarif_heure" value="<?= htmlspecialchars((string)$v['tarif_heure']) ?>" min="1" step="0.5" required />
+															<select name="statut">
+																<option value="disponible" <?= $v['statut'] === 'disponible' ? 'selected' : '' ?>>disponible</option>
+																<option value="reserve" <?= $v['statut'] === 'reserve' ? 'selected' : '' ?>>reserve</option>
+																<option value="encours" <?= $v['statut'] === 'encours' ? 'selected' : '' ?>>encours</option>
+																<option value="maintenance" <?= $v['statut'] === 'maintenance' ? 'selected' : '' ?>>maintenance</option>
+															</select>
+															<button type="submit" class="button small">Modifier</button>
+														</form>
+													</td>
+													<td>
+														<form method="POST" action="index.php?page=backoffice-mobilite" onsubmit="return confirm('Supprimer ce véhicule ?');">
+															<input type="hidden" name="bo_action" value="delete_vehicule" />
+															<input type="hidden" name="id" value="<?= (int)$v['id'] ?>" />
+															<button type="submit" class="button alt small">Supprimer</button>
+														</form>
+													</td>
+												</tr>
+											<?php endforeach; ?>
+										</tbody>
+									</table>
+								</div>
+							</section>
+						</div>
+
+						<div class="col-12">
+							<section class="box">
+								<h2 class="major"><span>Locations liées aux véhicules (Jointure SQL)</span></h2>
+								<div class="table-wrapper">
+									<table>
+										<thead>
+											<tr>
+												<th>ID</th>
+												<th>Véhicule</th>
+												<th>Trajet</th>
+												<th>Durée &amp; Montant</th>
+												<th>Statut</th>
+												<th>Actions</th>
+											</tr>
+										</thead>
+										<tbody>
+											<?php if (empty($locations)): ?>
+												<tr><td colspan="6">Aucune location enregistrée.</td></tr>
+											<?php else: ?>
+												<?php foreach ($locations as $l): ?>
+													<tr>
+														<td><strong>#<?= (int)$l['id'] ?></strong></td>
+														<td><?= htmlspecialchars($l['vehicule_nom']) ?> (<?= strtoupper(htmlspecialchars($l['vehicule_type'])) ?>)</td>
+														<td><?= htmlspecialchars($l['station_depart']) ?> → <?= htmlspecialchars($l['station_retour']) ?></td>
+														<td><?= (int)$l['duree_heures'] ?>h — <strong><?= number_format((float)$l['montant'], 2) ?> DT</strong></td>
+														<td><?= htmlspecialchars($l['statut']) ?></td>
+														<td>
+															<div class="bo-inline-form">
+																<?php if (in_array($l['statut'] ?? '', ['reserve', 'encours'], true)): ?>
+																	<form method="POST" action="index.php?page=backoffice-mobilite">
+																		<input type="hidden" name="bo_action" value="terminer_location" />
+																		<input type="hidden" name="loc_id" value="<?= (int)$l['id'] ?>" />
+																		<button type="submit" class="button small">Clôturer</button>
+																	</form>
+																<?php endif; ?>
+																<form method="POST" action="index.php?page=backoffice-mobilite" onsubmit="return confirm('Supprimer cette location ?');">
+																	<input type="hidden" name="bo_action" value="delete_location" />
+																	<input type="hidden" name="loc_id" value="<?= (int)$l['id'] ?>" />
+																	<button type="submit" class="button alt small">Supprimer</button>
+																</form>
+															</div>
+														</td>
+													</tr>
+												<?php endforeach; ?>
+											<?php endif; ?>
+										</tbody>
+									</table>
+								</div>
+							</section>
+						</div>
+
 					</div>
-				</form>
-			</section>
-
-			<section class="card" id="sec-flotte">
-				<h2>Vehicle list</h2>
-				<div class="table-wrap">
-					<table>
-						<thead>
-							<tr>
-								<th>Vehicle</th>
-								<th>Type</th>
-								<th>Station</th>
-								<th>Status</th>
-								<th>Rate (DT/h)</th>
-								<th>Actions</th>
-							</tr>
-						</thead>
-						<tbody id="tableFlotteBody"></tbody>
-					</table>
 				</div>
 			</section>
 
-			<section class="card" id="sec-locations">
-				<h2>Rentals supervision</h2>
-				<div class="actions-row" style="margin-top:0; margin-bottom:1rem; align-items:center;">
-					<select id="filtreStatutLoc" style="background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-color); border-radius:7px; padding:0.45rem 0.7rem;">
-						<option value="tous">Toutes les locations</option>
-						<option value="reserve">Réservées</option>
-						<option value="encours">En cours</option>
-						<option value="termine">Terminées / Annulées</option>
-					</select>
-					<button type="button" class="btn btn-secondary" id="btnPurgerTerminees">Purger terminées</button>
-				</div>
-				<div class="table-wrap">
-					<table>
-						<thead>
-							<tr>
-								<th>Réf</th>
-								<th>Véhicule</th>
-								<th>Trajet</th>
-								<th>Durée / Total</th>
-								<th>Statut</th>
-								<th>Actions</th>
-							</tr>
-						</thead>
-						<tbody id="tableLocationsBody"></tbody>
-					</table>
-				</div>
-			</section>
-		</main>
+			<?php include __DIR__ . '/../includes/footer.php'; ?>
+		</div>
 
+		<?php include __DIR__ . '/../includes/auth-modal.php'; ?>
+		<?php include __DIR__ . '/../includes/scripts.php'; ?>
 		<script>
-			const STORAGE_KEY = 'urbix_mobilite_state_v2';
-			const DEFAULT_IMAGES_BY_ID = {
-				V1: '../images/urbix-moto.png',
-				V2: '../images/voltrider.png',
-				V3: '../images/scootcity.png',
-				V4: '../images/glidemax.png',
-				V5: '../images/velo-vassist.png',
-				V6: '../images/ecoride.png'
-			};
-			const DEFAULT_STATE = {
-				filtre: 'moto',
-				selectedVehiculeId: 'V1',
-				selectedLocationId: '',
-				vehicules: [
-					{ id: 'V1', nom: 'Moto Urbix X125', type: 'moto', tarifHeure: 12, autonomie: '88%', station: 'Station Centre Ville', statut: 'disponible', noteMoyenne: 4.8, avisCount: 14, image: '../images/urbix-moto.png' },
-					{ id: 'V2', nom: 'Moto VoltRoute 250', type: 'moto', tarifHeure: 15, autonomie: '94%', station: 'Station Parc Urbain', statut: 'disponible', noteMoyenne: 4.7, avisCount: 11, image: '../images/voltrider.png' },
-					{ id: 'V3', nom: 'Trottinette ScootCity Pro', type: 'trottinette', tarifHeure: 4, autonomie: '92%', station: 'Station Campus Nord', statut: 'disponible', noteMoyenne: 4.6, avisCount: 22, image: '../images/scootcity.png' },
-					{ id: 'V4', nom: 'Trottinette GlideMax', type: 'trottinette', tarifHeure: 5, autonomie: '76%', station: 'Station Gare Centrale', statut: 'disponible', noteMoyenne: 4.5, avisCount: 16, image: '../images/glidemax.png' },
-					{ id: 'V5', nom: 'Vélo Urbain V-Assist', type: 'velo', tarifHeure: 5, autonomie: '81%', station: 'Station Gare Centrale', statut: 'disponible', noteMoyenne: 4.9, avisCount: 19, image: '../images/velo-vassist.png' },
-					{ id: 'V6', nom: 'Vélo EcoRide City', type: 'velo', tarifHeure: 3, autonomie: '100%', station: 'Station Centre Ville', statut: 'disponible', noteMoyenne: 4.8, avisCount: 27, image: '../images/ecoride.png' }
-				],
-				locations: []
-			};
+			(function () {
+				const form = document.getElementById('formAddVehicule');
+				const errBox = document.getElementById('boFormError');
+				if (!form || !errBox) return;
 
-			let state = loadState();
-
-			function loadState() {
-				try {
-					const raw = localStorage.getItem(STORAGE_KEY);
-					if (raw) {
-						const parsed = JSON.parse(raw);
-						if (Array.isArray(parsed.vehicules)) {
-							parsed.vehicules.forEach(v => {
-								if (!v.image || !v.image.startsWith('../images/')) {
-									v.image = DEFAULT_IMAGES_BY_ID[v.id] || '../images/urbix-moto.png';
-								}
-							});
-						}
-						return parsed;
+				form.addEventListener('submit', function (e) {
+					const nom = (document.getElementById('bo_nom')?.value || '').trim();
+					const tarif = parseFloat(document.getElementById('bo_tarif')?.value || '0');
+					const station = (document.getElementById('bo_station')?.value || '').trim();
+					if (nom.length < 3 || isNaN(tarif) || tarif <= 0 || station === '') {
+						e.preventDefault();
+						errBox.textContent = 'Veuillez saisir un nom (3 caractères minimum), un tarif supérieur à 0 et une station.';
+						errBox.style.display = 'block';
 					}
-				} catch (e) {}
-				return JSON.parse(JSON.stringify(DEFAULT_STATE));
-			}
-
-			function saveState() {
-				localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-			}
-
-			function notify(msg) {
-				const box = document.getElementById('feedbackBox');
-				box.textContent = msg;
-				box.style.display = 'block';
-				clearTimeout(box._t);
-				box._t = setTimeout(() => { box.style.display = 'none'; }, 3500);
-			}
-
-			function badgeStatut(s) {
-				const map = {
-					disponible: ['Disponible', 'b-dispo'],
-					reserve: ['Réservé', 'b-reserve'],
-					encours: ['En cours', 'b-encours'],
-					maintenance: ['Maintenance', 'b-maint'],
-					termine: ['Terminé', 'b-termine']
-				};
-				const [lbl, cls] = map[s] || [s, 'b-termine'];
-				return `<span class="badge ${cls}">${lbl}</span>`;
-			}
-
-			function renderKPIs() {
-				const total = state.vehicules.length;
-				const dispos = state.vehicules.filter(v => v.statut === 'disponible').length;
-				const actives = state.vehicules.filter(v => v.statut === 'reserve' || v.statut === 'encours').length;
-				const maint = state.vehicules.filter(v => v.statut === 'maintenance').length;
-				const ca = state.locations.filter(l => !l.annulee).reduce((acc, l) => acc + (Number(l.montant) || 0), 0);
-
-				document.getElementById('kpiContainer').innerHTML = `
-					<div class="kpi-box"><span class="val">${total}</span><span class="lbl">Total véhicules</span></div>
-					<div class="kpi-box"><span class="val">${dispos}</span><span class="lbl">Disponibles</span></div>
-					<div class="kpi-box"><span class="val">${actives}</span><span class="lbl">En location</span></div>
-					<div class="kpi-box"><span class="val">${maint}</span><span class="lbl">Maintenance</span></div>
-					<div class="kpi-box"><span class="val">${ca.toFixed(2)} DT</span><span class="lbl">Revenus</span></div>
-				`;
-			}
-
-			function renderFlotte() {
-				const tbody = document.getElementById('tableFlotteBody');
-				tbody.innerHTML = state.vehicules.map(v => `
-					<tr>
-						<td><strong>${v.nom}</strong></td>
-						<td>${v.type.toUpperCase()}</td>
-						<td>${v.station}</td>
-						<td>${badgeStatut(v.statut)}</td>
-						<td>
-							<input type="number" class="inline-num" id="tarif-${v.id}" value="${v.tarifHeure}" min="1" step="0.5" />
-							<button type="button" class="btn btn-edit" onclick="majTarif('${v.id}')">Edit</button>
-						</td>
-						<td>
-							<div class="cell-actions">
-								${v.statut === 'disponible'
-									? `<button type="button" class="btn btn-maint" onclick="setMaint('${v.id}', 'maintenance')">Maint.</button>`
-									: v.statut === 'maintenance'
-										? `<button type="button" class="btn btn-edit" onclick="setMaint('${v.id}', 'disponible')">Dispo</button>`
-										: ''
-								}
-								<button type="button" class="btn btn-delete" onclick="delVehicule('${v.id}')">Delete</button>
-							</div>
-						</td>
-					</tr>
-				`).join('');
-			}
-
-			function renderLocations() {
-				const tbody = document.getElementById('tableLocationsBody');
-				const filtre = document.getElementById('filtreStatutLoc').value;
-				const liste = state.locations.filter(l => filtre === 'tous' || l.statut === filtre);
-
-				if (!liste.length) {
-					tbody.innerHTML = '<tr><td colspan="6">Aucune location enregistrée.</td></tr>';
-					return;
-				}
-
-				tbody.innerHTML = liste.map(l => `
-					<tr>
-						<td><strong>${l.id}</strong></td>
-						<td>${l.vehiculeNom}</td>
-						<td>${l.stationDepart} → ${l.stationRetour}</td>
-						<td>${l.dureeHeures}h — <strong>${Number(l.montant).toFixed(2)} DT</strong></td>
-						<td>${badgeStatut(l.statut)}</td>
-						<td>
-							<div class="cell-actions">
-								${(l.statut === 'reserve' || l.statut === 'encours')
-									? `<button type="button" class="btn btn-edit" onclick="cloturer('${l.id}')">Fin</button>`
-									: ''
-								}
-								<button type="button" class="btn btn-delete" onclick="delLoc('${l.id}')">Delete</button>
-							</div>
-						</td>
-					</tr>
-				`).join('');
-			}
-
-			document.getElementById('formAjoutVehicule').addEventListener('submit', function(e) {
-				e.preventDefault();
-				const nom = document.getElementById('newNom').value.trim();
-				if (!nom) return;
-				state.vehicules.push({
-					id: 'V' + Date.now().toString().slice(-4),
-					nom,
-					type: document.getElementById('newType').value,
-					tarifHeure: parseFloat(document.getElementById('newTarif').value) || 5,
-					autonomie: document.getElementById('newAutonomie').value.trim() || '100%',
-					station: document.getElementById('newStation').value,
-					statut: 'disponible',
-					noteMoyenne: 5.0,
-					avisCount: 1,
-					image: document.getElementById('newImage').value
 				});
-				document.getElementById('newNom').value = '';
-				renderAll();
-				notify(`Véhicule "${nom}" ajouté.`);
-			});
-
-			function majTarif(id) {
-				const v = state.vehicules.find(x => x.id === id);
-				const val = parseFloat(document.getElementById('tarif-' + id).value);
-				if (!v || isNaN(val) || val <= 0) return;
-				v.tarifHeure = val;
-				renderAll();
-				notify(`Tarif de ${v.nom} mis à jour (${val} DT/h).`);
-			}
-
-			function setMaint(id, statut) {
-				const v = state.vehicules.find(x => x.id === id);
-				if (!v) return;
-				v.statut = statut;
-				renderAll();
-				notify(`${v.nom} : ${statut}.`);
-			}
-
-			function delVehicule(id) {
-				const v = state.vehicules.find(x => x.id === id);
-				if (!v || v.statut === 'reserve' || v.statut === 'encours') return;
-				state.vehicules = state.vehicules.filter(x => x.id !== id);
-				renderAll();
-				notify(`${v.nom} supprimé.`);
-			}
-
-			function cloturer(locId) {
-				const l = state.locations.find(x => x.id === locId);
-				if (!l) return;
-				l.statut = 'termine';
-				const v = state.vehicules.find(x => x.id === l.vehiculeId);
-				if (v) { v.statut = 'disponible'; v.station = l.stationRetour; }
-				renderAll();
-				notify(`Location ${locId} clôturée.`);
-			}
-
-			function delLoc(locId) {
-				const idx = state.locations.findIndex(x => x.id === locId);
-				if (idx === -1) return;
-				const l = state.locations[idx];
-				if (l.statut === 'reserve' || l.statut === 'encours') {
-					const v = state.vehicules.find(x => x.id === l.vehiculeId);
-					if (v) v.statut = 'disponible';
-				}
-				state.locations.splice(idx, 1);
-				renderAll();
-				notify(`Location ${locId} supprimée.`);
-			}
-
-			document.getElementById('btnPurgerTerminees').addEventListener('click', () => {
-				state.locations = state.locations.filter(l => l.statut === 'reserve' || l.statut === 'encours');
-				renderAll();
-				notify('Locations terminées purgées.');
-			});
-
-			document.getElementById('filtreStatutLoc').addEventListener('change', renderLocations);
-			document.getElementById('toggleTheme').addEventListener('change', (e) => {
-				document.body.classList.toggle('light-mode', e.target.checked);
-			});
-
-			function renderAll() {
-				renderKPIs();
-				renderFlotte();
-				renderLocations();
-				saveState();
-			}
-
-			renderAll();
+			})();
 		</script>
 	</body>
 </html>

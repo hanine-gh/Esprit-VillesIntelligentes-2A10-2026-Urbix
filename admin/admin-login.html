@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion admin | Urbix</title>
+  <link rel="shortcut icon" href="data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 34'%3e%3cpath d='M3 27.472c0 4.409 6.18 5.552 13.5 5.552 7.281 0 13.5-1.103 13.5-5.513s-6.179-5.552-13.5-5.552c-7.281 0-13.5 1.103-13.5 5.513z' fill='%23435ebe'/%3e%3ccircle cx='16.5' cy='8.8' r='8.8' fill='%2341bbdd'/%3e%3c/svg%3e" type="image/svg+xml">
+
+  <link rel="stylesheet" href="../ProjetSmartCity/backoffice/app/Views/assets/compiled/css/app.css">
+  <link rel="stylesheet" href="../ProjetSmartCity/backoffice/app/Views/assets/compiled/css/app-dark.css">
+  <link rel="stylesheet" href="../ProjetSmartCity/backoffice/app/Views/assets/compiled/css/iconly.css">
+  <link rel="stylesheet" href="../ProjetSmartCity/backoffice/app/Views/assets/compiled/css/auth.css">
+</head>
+<body>
+  <script src="../ProjetSmartCity/backoffice/app/Views/assets/static/js/initTheme.js"></script>
+  <div id="auth">
+    <div class="row h-100">
+      <div class="col-lg-5 col-12">
+        <div id="auth-left">
+          <div class="auth-logo">
+            <a href="dashboard.html"><img src="data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 34'%3e%3cpath d='M3 27.472c0 4.409 6.18 5.552 13.5 5.552 7.281 0 13.5-1.103 13.5-5.513s-6.179-5.552-13.5-5.552c-7.281 0-13.5 1.103-13.5 5.513z' fill='%23435ebe'/%3e%3ccircle cx='16.5' cy='8.8' r='8.8' fill='%2341bbdd'/%3e%3c/svg%3e" alt="Urbix" width="40"></a>
+          </div>
+          <h1 class="auth-title">Connexion administrateur.</h1>
+          <p class="auth-subtitle mb-5">Connectez-vous avec un compte administrateur autorisé.</p>
+          <form action="dashboard.html" method="post">
+            <div class="form-group position-relative has-icon-left mb-4">
+              <input type="email" class="form-control form-control-xl" id="email" name="email" placeholder="Adresse e-mail admin" required>
+              <div class="form-control-icon"><i class="bi bi-person"></i></div>
+            </div>
+            <div class="form-group position-relative has-icon-left mb-4">
+              <input type="password" class="form-control form-control-xl" id="password" name="password" placeholder="Mot de passe" required>
+              <div class="form-control-icon"><i class="bi bi-shield-lock"></i></div>
+            </div>
+            <button class="btn btn-primary btn-block btn-lg shadow-lg mt-5" type="submit">Se connecter</button>
+          </form>
+          <div class="text-center mt-5 text-lg fs-4">
+            <p class="text-gray-600">Retour au site public ? <a href="../client/home.html" class="font-bold">Urbix</a>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-7 col-12">
+        <div id="auth-right"></div>
+      </div>
+    </div>
+  </div>
+  <script src="../ProjetSmartCity/backoffice/app/Views/assets/static/js/components/dark.js"></script>
+  <script src="../ProjetSmartCity/backoffice/app/Views/assets/extensions/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+  <script src="../ProjetSmartCity/backoffice/app/Views/assets/compiled/js/app.js"></script>
+</body>
+</html>

@@ -62,6 +62,13 @@
                     </a>
                 </li>
 
+                <li class="sidebar-item <?= ($currentPage ?? '') === 'admin-accidents' ? 'active' : '' ?>">
+                    <a href="<?= BASE_URL ?>index.php?page=admin-accidents" class="sidebar-link">
+                        <i class="bi bi-cone-striped"></i>
+                        <span>Accidents</span>
+                    </a>
+                </li>
+
 
                 <li class="sidebar-title">Mon compte</li>
 

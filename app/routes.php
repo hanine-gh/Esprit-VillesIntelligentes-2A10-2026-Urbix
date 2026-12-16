@@ -7,6 +7,7 @@ use App\Controllers\StationController;
 use App\Controllers\ChauffeurController;
 use App\Controllers\BusController;
 use App\Controllers\VoyageurController;
+use App\Controllers\AccidentController;
 
 return [
     'home'          => [HomeController::class, 'index'],
@@ -57,6 +58,11 @@ return [
     'admin-bus-create' => [BusController::class, 'createAction'],
     'admin-bus-edit'   => [BusController::class, 'editAction'],
     'admin-bus-delete' => [BusController::class, 'deleteAction'],
+
+    // Backoffice : déclarations d'accident des bus (admin) + constat PDF (admin ou chauffeur concerné)
+    'admin-accidents'       => [AccidentController::class, 'indexAction'],
+    'admin-accident-statut' => [AccidentController::class, 'statutAction'],
+    'accident-constat'      => [AccidentController::class, 'constatAction'],
 
     // Backoffice : stations d'un trajet (admin uniquement)
     'admin-station-create' => [StationController::class, 'createAction'],

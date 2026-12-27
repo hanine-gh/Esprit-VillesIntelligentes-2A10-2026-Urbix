@@ -1,0 +1,825 @@
+/* 1. Variables */
+:root {
+    --bleu: #263b8f;
+    --bleu-fonce: #202f70;
+    --bleu-clair: #eaf0fa;
+    --texte: #26364d;
+    --texte-secondaire: #68778b;
+    --fond: #f7f9fc;
+    --blanc: #ffffff;
+    --bordure: #d5dce7;
+    --succes: #198754;
+    --succes-fond: #e8f6ee;
+    --erreur: #c0392b;
+    --erreur-fond: #fdecea;
+    --attente: #a66a00;
+    --attente-fond: #fff3d6;
+    --ombre: 0 8px 24px rgba(25, 45, 80, .08);
+    --transition: .25s ease;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+    min-height: 100vh;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--texte);
+    background: var(--fond);
+}
+
+img { max-width: 100%; height: auto; }
+a { color: var(--bleu); text-decoration: none; transition: var(--transition); }
+a:hover { color: var(--bleu-fonce); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+
+/* =========================================================
+   2. FRONT-OFFICE — STRUCTURE COMMUNE
+========================================================= */
+
+body.frontoffice {
+    margin: 0;
+    padding: 0;
+    background: #f8fafc;
+    color: var(--texte);
+}
+
+/* Neutralise les anciens styles globaux de header/nav/listes */
+.frontoffice .fo-header {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    text-align: initial;
+    background: transparent;
+    border: 0;
+}
+
+.frontoffice .fo-navigation {
+    display: block;
+    width: 100%;
+    min-height: 68px;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    border-bottom: 1px solid #e2e6ee;
+    box-shadow: 0 2px 8px rgba(30, 45, 75, .04);
+    position: relative;
+    z-index: 100;
+}
+
+.frontoffice .fo-navigation > ul {
+    width: min(1440px, 100%);
+    min-height: 68px;
+    margin: 0 auto;
+    padding: 0 28px;
+    list-style: none !important;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: space-evenly;
+    gap: 8px;
+}
+
+.frontoffice .fo-navigation > ul > li {
+    display: flex;
+    align-items: stretch;
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none !important;
+}
+
+.frontoffice .fo-navigation > ul > li::marker,
+.frontoffice .fo-dropdown-menu > li::marker {
+    content: "";
+}
+
+.frontoffice .fo-navigation > ul > li > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 68px;
+    padding: 0 22px;
+    color: #29364b;
+    background: transparent;
+    border-radius: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .35px;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.frontoffice .fo-navigation > ul > li > a:hover,
+.frontoffice .fo-navigation > ul > li > a.active,
+.frontoffice .fo-navigation > ul > li.fo-dropdown:hover > a {
+    color: #fff;
+    background: var(--bleu);
+}
+
+.frontoffice .fo-navigation a span {
+    margin-left: 7px;
+    font-size: 11px;
+}
+
+/* Menu déroulant bleu marine */
+.frontoffice .fo-navigation .fo-dropdown {
+    position: relative;
+}
+
+.frontoffice .fo-navigation .fo-dropdown-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 200;
+    width: 225px;
+    margin: 0;
+    padding: 9px 0;
+    list-style: none !important;
+    background: var(--bleu-fonce);
+    border: 0;
+    border-radius: 0 0 4px 4px;
+    box-shadow: 0 10px 22px rgba(15, 25, 65, .22);
+}
+
+.frontoffice .fo-navigation .fo-dropdown:hover .fo-dropdown-menu,
+.frontoffice .fo-navigation .fo-dropdown:focus-within .fo-dropdown-menu {
+    display: block;
+}
+
+.frontoffice .fo-navigation .fo-dropdown-menu li {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none !important;
+}
+
+.frontoffice .fo-navigation .fo-dropdown-menu a {
+    display: block;
+    width: 100%;
+    padding: 11px 18px;
+    color: #fff;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: normal;
+}
+
+.frontoffice .fo-navigation .fo-dropdown-menu a:hover {
+    color: #fff;
+    background: #354a9f;
+}
+
+/* Contenu principal */
+.frontoffice .fo-main {
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 32px 5.5% 65px;
+}
+
+/* Titre de page encadré de deux lignes */
+.frontoffice .fo-title-section {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    width: 100%;
+    padding: 22px 0 24px;
+    text-align: center;
+}
+
+.frontoffice .fo-title-section::before,
+.frontoffice .fo-title-section::after {
+    content: "";
+    display: block;
+    flex: 1 1 auto;
+    height: 1px;
+    background: #cbd2df;
+}
+
+.frontoffice .fo-title-section h2 {
+    margin: 0;
+    color: #293b70;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: .5px;
+    white-space: normal;
+}
+
+/* Grande bande bleue */
+.frontoffice .fo-blue-separator {
+    display: block;
+    width: 100%;
+    height: 13px;
+    margin: 0 0 44px;
+    background: var(--bleu);
+}
+
+/* Titres de sections encadrés de lignes */
+.frontoffice .fo-section {
+    margin: 0 0 48px;
+    padding: 0;
+}
+
+.frontoffice .fo-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 25px;
+    width: 100%;
+    margin: 0 0 26px;
+}
+
+.frontoffice .fo-section-title span {
+    display: block;
+    flex: 1 1 auto;
+    height: 1px;
+    background: #cbd2df;
+}
+
+.frontoffice .fo-section-title h2 {
+    margin: 0;
+    color: #29364b;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.frontoffice .fo-introduction {
+    max-width: 1050px;
+    margin: 0 auto;
+    color: #48566b;
+    font-size: 15px;
+    line-height: 1.8;
+    text-align: center;
+}
+
+/* Services de la page d'accueil */
+.frontoffice .fo-services {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    width: 100%;
+}
+
+.frontoffice .fo-service-card {
+    padding: 27px 30px;
+    background: #fff;
+    border: 1px solid #dce2eb;
+    border-radius: 3px;
+    box-shadow: 0 4px 14px rgba(25, 45, 80, .045);
+    text-align: center;
+}
+
+.frontoffice .fo-service-card h3 {
+    margin: 0 0 14px;
+    color: #293b70;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.frontoffice .fo-service-card p {
+    margin: 0 0 20px;
+    color: #58677b;
+    font-size: 14px;
+}
+
+.frontoffice .fo-button {
+    display: inline-block;
+    padding: 10px 20px;
+    color: #fff;
+    background: var(--bleu);
+    border: 1px solid var(--bleu);
+    border-radius: 2px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.frontoffice .fo-button:hover {
+    color: #fff;
+    background: var(--bleu-fonce);
+}
+
+/* Section About */
+.frontoffice .fo-about {
+    margin: 50px 0 10px;
+    padding: 0 0 25px;
+}
+
+.frontoffice .fo-about p {
+    max-width: 1000px;
+    margin: 0 auto;
+    color: #58677b;
+    text-align: center;
+}
+
+/* Pied de page */
+.frontoffice .fo-footer {
+    width: 100%;
+    margin: 0;
+    padding: 28px 5% 0;
+    color: #fff;
+    background: var(--bleu-fonce);
+}
+
+.frontoffice .fo-footer-container {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 35px;
+    width: min(1300px, 100%);
+    margin: 0 auto;
+    padding: 8px 0 24px;
+}
+
+.frontoffice .fo-footer-brand h3 {
+    margin: 0 0 5px;
+    color: #fff;
+    font-size: 25px;
+    letter-spacing: 1px;
+}
+
+.frontoffice .fo-footer-brand p,
+.frontoffice .fo-footer-info p {
+    margin: 0 0 7px;
+    color: #e4e9f5;
+    font-size: 13px;
+}
+
+.frontoffice .fo-footer-bottom {
+    width: 100%;
+    padding: 13px 0;
+    border-top: 1px solid rgba(255,255,255,.2);
+    text-align: center;
+}
+
+.frontoffice .fo-footer-bottom p {
+    margin: 0;
+    color: #e4e9f5;
+    font-size: 12px;
+}
+
+/* =========================================================
+   3. STYLES COMMUNS AUX FORMULAIRES ET PAGES DU MODULE
+========================================================= */
+
+main:not(.fo-main) {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 25px 24px 60px;
+}
+
+body:not(.frontoffice) > header {
+    width: 100%;
+    padding: 35px 20px 25px;
+    text-align: center;
+}
+
+body:not(.frontoffice) > header h1 {
+    margin: 0 0 8px;
+    color: var(--bleu);
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+body:not(.frontoffice) > header p {
+    color: var(--texte-secondaire);
+    font-size: 16px;
+}
+
+h2 {
+    color: var(--bleu);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 18px;
+}
+
+h3 {
+    color: var(--texte);
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 14px;
+}
+
+p { margin-bottom: 14px; }
+section { margin-bottom: 28px; }
+hr { border: 0; border-top: 1px solid var(--bordure); margin: 24px 0; }
+
+/* Formulaires */
+form { width: 100%; }
+
+.formulaire,
+.form-card,
+.formulaire-panne,
+.modifier-container {
+    width: 100%;
+    max-width: 800px;
+    margin: 28px auto;
+    padding: 32px;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    box-shadow: var(--ombre);
+}
+
+form label {
+    display: block;
+    margin: 0 0 7px;
+    color: var(--texte);
+    font-weight: 600;
+}
+
+form input[type="text"],
+form input[type="email"],
+form input[type="number"],
+form input[type="date"],
+form input[type="datetime-local"],
+form input[type="password"],
+form select,
+form textarea {
+    display: block;
+    width: 100%;
+    min-height: 49px;
+    margin: 0 0 19px;
+    padding: 12px 15px;
+    color: var(--texte);
+    background: #fff;
+    border: 1px solid #ccd5e1;
+    border-radius: 7px;
+    outline: none;
+}
+
+form textarea { min-height: 125px; resize: vertical; }
+
+form input:focus,
+form select:focus,
+form textarea:focus {
+    border-color: var(--bleu);
+    box-shadow: 0 0 0 3px rgba(38, 59, 143, .11);
+}
+
+form button,
+form input[type="submit"],
+.btn-principal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 47px;
+    padding: 11px 22px;
+    color: #fff;
+    background: var(--bleu);
+    border: 1px solid var(--bleu);
+    border-radius: 6px;
+    font-weight: 700;
+    transition: var(--transition);
+}
+
+form button:hover,
+form input[type="submit"]:hover,
+.btn-principal:hover {
+    color: #fff;
+    background: var(--bleu-fonce);
+    border-color: var(--bleu-fonce);
+}
+
+.btn-secondaire {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 45px;
+    padding: 10px 20px;
+    color: var(--bleu);
+    background: #fff;
+    border: 1px solid var(--bleu);
+    border-radius: 6px;
+    font-weight: 700;
+}
+
+.btn-secondaire:hover { background: var(--bleu-clair); }
+
+/* Messages */
+.message,
+.message-success,
+.message-succes,
+.alert-success {
+    margin: 18px auto;
+    padding: 14px 18px;
+    color: var(--succes);
+    background: var(--succes-fond);
+    border: 1px solid #b8e2c9;
+    border-radius: 8px;
+}
+
+.erreur,
+.message-error,
+.message-erreur,
+.alert-danger,
+.erreurs {
+    margin: 18px auto;
+    padding: 14px 18px;
+    color: var(--erreur);
+    background: var(--erreur-fond);
+    border: 1px solid #f3c4bf;
+    border-radius: 8px;
+}
+
+.erreurs ul { padding-left: 22px; }
+
+/* Accueil ancien balisage, conservé pour compatibilité */
+.accueil-reparation {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 30px 24px 60px;
+}
+.accueil-reparation h2 { text-align: center; }
+.accueil-reparation > p {
+    max-width: 760px;
+    margin: 0 auto 35px;
+    color: var(--texte-secondaire);
+    text-align: center;
+}
+.cartes-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+}
+.carte-action {
+    padding: 30px;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    box-shadow: var(--ombre);
+    text-align: center;
+}
+.carte-action h3 { color: var(--bleu); }
+.carte-action p { color: var(--texte-secondaire); }
+.btn-action {
+    display: inline-block;
+    padding: 12px 22px;
+    color: #fff;
+    background: var(--bleu);
+    border-radius: 6px;
+    font-weight: 700;
+}
+.btn-action:hover { color: #fff; background: var(--bleu-fonce); }
+
+/* Confirmation */
+.confirmation-container {
+    width: 100%;
+    max-width: 850px;
+    margin: 30px auto;
+    padding: 35px;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    box-shadow: var(--ombre);
+    text-align: center;
+}
+.confirmation-container h2 { color: var(--succes); }
+.confirmation-reference {
+    display: inline-block;
+    margin: 18px 0;
+    padding: 13px 22px;
+    color: var(--bleu);
+    background: var(--bleu-clair);
+    border-radius: 8px;
+    font-size: 22px;
+    font-weight: 800;
+}
+.confirmation-actions,
+.suivi-actions,
+.modifier-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+/* Suivi — compatibilité avec les classes déjà présentes */
+.suivi-page { width: 100%; min-height: 100vh; padding: 20px 24px 60px; }
+.suivi-container { width: 100%; max-width: 1180px; margin: 0 auto; }
+.suivi-introduction { margin: 25px auto 30px; text-align: center; }
+.suivi-introduction p { color: var(--texte-secondaire); }
+.suivi-form-card {
+    width: 100%;
+    max-width: 775px;
+    margin: 25px auto 35px;
+    padding: 30px;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    box-shadow: var(--ombre);
+}
+.suivi-form-card button { display: flex; min-width: 240px; margin: 0 auto; }
+.suivi-message-error {
+    max-width: 775px;
+    margin: 18px auto;
+    padding: 14px 18px;
+    color: var(--erreur);
+    background: var(--erreur-fond);
+    border: 1px solid #f3c4bf;
+    border-radius: 8px;
+}
+.suivi-resultat,
+.tracking-card {
+    width: 100%;
+    max-width: 1180px;
+    margin: 30px auto;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    box-shadow: var(--ombre);
+}
+.suivi-resultat-entete,
+.tracking-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 25px 30px;
+    background: #f4f6fa;
+    border-bottom: 1px solid var(--bordure);
+}
+.suivi-reference { color: var(--bleu); font-size: 24px; font-weight: 800; overflow-wrap: anywhere; }
+.suivi-statut { text-align: right; }
+.statut-badge,
+.status-badge {
+    display: inline-block;
+    padding: 8px 15px;
+    border-radius: 25px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.statut-attente { color: var(--attente); background: var(--attente-fond); }
+.statut-cours { color: var(--bleu); background: var(--bleu-clair); }
+.statut-termine { color: var(--succes); background: var(--succes-fond); }
+.statut-neutre { color: #63788a; background: #edf1f5; }
+.suivi-details,
+.tracking-content { padding: 28px 30px; }
+.suivi-details h3 { color: var(--bleu); }
+.suivi-table,
+.details-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+}
+.suivi-table th, .suivi-table td,
+.details-table th, .details-table td {
+    padding: 14px 17px;
+    border: 1px solid var(--bordure);
+    text-align: left;
+    vertical-align: top;
+}
+.suivi-table th, .details-table th { width: 35%; background: #f1f4f8; }
+.suivi-table td, .details-table td { overflow-wrap: anywhere; }
+.repair-info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 25px; }
+.repair-item { padding: 18px; background: #f6f8fb; border: 1px solid var(--bordure); border-radius: 8px; }
+.suivi-btn-retour {
+    display: inline-flex;
+    padding: 11px 20px;
+    color: var(--bleu);
+    background: #fff;
+    border: 1px solid var(--bleu);
+    border-radius: 6px;
+    font-weight: 700;
+}
+.suivi-btn-retour:hover { background: var(--bleu-clair); }
+
+/* Tableaux Back-office */
+.table-container {
+    width: 100%;
+    margin: 25px auto;
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: 10px;
+    box-shadow: var(--ombre);
+}
+body:not(.frontoffice) table { width: 100%; border-collapse: collapse; }
+body:not(.frontoffice) table th,
+body:not(.frontoffice) table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--bordure);
+    text-align: left;
+    vertical-align: middle;
+}
+body:not(.frontoffice) table th {
+    color: #fff;
+    background: var(--bleu);
+    white-space: nowrap;
+}
+body:not(.frontoffice) table td { background: #fff; }
+body:not(.frontoffice) table tbody tr:nth-child(even) td { background: #f6f8fb; }
+body:not(.frontoffice) table tbody tr:hover td { background: var(--bleu-clair); }
+
+.actions, .actions-table { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.btn-modifier, .btn-edit {
+    display: inline-block;
+    padding: 7px 12px;
+    color: var(--bleu);
+    background: var(--bleu-clair);
+    border: 1px solid #c5d3ed;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.btn-supprimer, .btn-delete {
+    display: inline-block;
+    padding: 7px 12px;
+    color: var(--erreur);
+    background: var(--erreur-fond);
+    border: 1px solid #f3c4bf;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+form.form-suppression {
+    display: inline-block;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+form.form-suppression button { min-height: auto; padding: 7px 12px; font-size: 13px; }
+.modifier-container h2 { text-align: center; }
+.lien-retour { display: inline-block; margin-top: 20px; font-weight: 700; }
+
+/* =========================================================
+   4. RESPONSIVE
+========================================================= */
+
+@media (max-width: 900px) {
+    .frontoffice .fo-navigation > ul { padding: 0 10px; gap: 0; }
+    .frontoffice .fo-navigation > ul > li > a { padding: 0 13px; font-size: 11px; }
+    .frontoffice .fo-main { padding-right: 4%; padding-left: 4%; }
+    .repair-info { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 650px) {
+    .frontoffice .fo-navigation > ul {
+        min-height: auto;
+        padding: 7px 12px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .frontoffice .fo-navigation > ul > li > a {
+        min-height: 45px;
+        padding: 0 12px;
+    }
+    .frontoffice .fo-navigation .fo-dropdown-menu {
+        top: 100%;
+        left: 0;
+    }
+    .frontoffice .fo-main { padding: 22px 16px 45px; }
+    .frontoffice .fo-title-section { gap: 12px; padding: 15px 0 20px; }
+    .frontoffice .fo-title-section h2 { font-size: 19px; }
+    .frontoffice .fo-blue-separator { height: 9px; margin-bottom: 30px; }
+    .frontoffice .fo-section-title { gap: 12px; }
+    .frontoffice .fo-section-title h2 { font-size: 16px; white-space: normal; }
+    .frontoffice .fo-services,
+    .cartes-actions { grid-template-columns: 1fr; }
+    .frontoffice .fo-footer-container { flex-direction: column; gap: 12px; }
+    .formulaire, .form-card, .formulaire-panne, .modifier-container,
+    .suivi-form-card, .confirmation-container { padding: 22px 17px; }
+    .suivi-resultat-entete, .tracking-header { flex-direction: column; align-items: flex-start; }
+    .suivi-statut { text-align: left; }
+    .repair-info { grid-template-columns: 1fr; }
+    .suivi-table th, .suivi-table td,
+    .details-table th, .details-table td { display: block; width: 100%; }
+    .suivi-table th, .details-table th { border-bottom: 0; padding-bottom: 5px; }
+    .suivi-table td, .details-table td { padding-top: 5px; }
+    form button, form input[type="submit"], .btn-principal { width: 100%; }
+    .suivi-form-card button { min-width: 0; }
+}
+
+@media (max-width: 380px) {
+    .frontoffice .fo-navigation > ul > li > a { font-size: 10px; padding: 0 8px; }
+    .frontoffice .fo-title-section h2 { font-size: 17px; }
+    h2 { font-size: 23px; }
+}

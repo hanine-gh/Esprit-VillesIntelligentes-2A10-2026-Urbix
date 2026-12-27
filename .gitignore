@@ -1,0 +1,27 @@
+# Fichiers système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Éditeurs
+.vscode/
+.idea/
+
+# Dépendances
+vendor/
+node_modules/
+
+# Fichiers temporaires et journaux
+*.log
+*.tmp
+tmp/
+
+# Variables d'environnement et secrets
+.env
+.env.*
+!.env.example
+
+# Sauvegardes
+*.bak
+*.old
+*.backup

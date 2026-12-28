@@ -4,28 +4,28 @@
     <div class="row gtr-200">
       <div class="col-12">
         <section class="box">
-          <h2>Trip and louage details</h2>
+          <h2>Détails du trajet et du louage</h2>
           <?php if ($horaire === null): ?>
-            <p>This trip does not exist.</p>
+            <p>Ce départ n'existe pas.</p>
             <ul class="actions">
-              <li><a href="<?= BASE_URL ?>index.php?page=louage-recherche" class="button alt">Back to search</a></li>
+              <li><a href="<?= BASE_URL ?>index.php?page=louage-recherche" class="button alt">Retour à la recherche</a></li>
             </ul>
           <?php else: ?>
-          <p>Review the trip information before making a reservation.</p>
+          <p>Vérifiez les informations du trajet avant de réserver.</p>
           <h3><?= e($horaire->getTrajet()) ?></h3>
           <ul class="divided">
-            <li>Departure station: <?= e($horaire->getDepartNom()) ?>, <?= e($horaire->getDepartVille()) ?></li>
-            <li>Arrival station: <?= e($horaire->getArriveeNom()) ?>, <?= e($horaire->getArriveeVille()) ?></li>
-            <li>Departure time: <?= e(dateHeure($horaire->getDepartAt())) ?></li>
-            <li>Estimated arrival: <?= e(dateHeure($horaire->getArriveeAt())) ?></li>
-            <li>Price: <?= e(prixTnd($horaire->getPrix())) ?> per passenger</li>
-            <li>Vehicle: <?= $horaire->getModele() ? e($horaire->getModele() . ' (' . $horaire->getImmatriculation() . ')') : 'Not assigned yet' ?></li>
-            <li>Driver: <?= $horaire->getChauffeurNom() ? e($horaire->getChauffeurNom()) : 'Not assigned yet' ?></li>
-            <li>Available seats: <?= $horaire->getPlacesLibres() ?></li>
+            <li>Station de départ : <?= e($horaire->getDepartNom()) ?>, <?= e($horaire->getDepartVille()) ?></li>
+            <li>Station d'arrivée : <?= e($horaire->getArriveeNom()) ?>, <?= e($horaire->getArriveeVille()) ?></li>
+            <li>Heure de départ : <?= e(dateHeure($horaire->getDepartAt())) ?></li>
+            <li>Arrivée estimée : <?= e(dateHeure($horaire->getArriveeAt())) ?></li>
+            <li>Prix : <?= e(prixTnd($horaire->getPrix())) ?> par passager</li>
+            <li>Véhicule : <?= $horaire->getModele() ? e($horaire->getModele() . ' (' . $horaire->getImmatriculation() . ')') : 'Pas encore affecté' ?></li>
+            <li>Chauffeur : <?= $horaire->getChauffeurNom() ? e($horaire->getChauffeurNom()) : 'Pas encore affecté' ?></li>
+            <li>Places disponibles : <?= $horaire->getPlacesLibres() ?></li>
           </ul>
           <ul class="actions">
-            <li><a href="<?= BASE_URL ?>index.php?page=louage-reservation&amp;schedule=<?= $horaire->getId() ?>" class="button">Reserve a seat</a></li>
-            <li><a href="<?= BASE_URL ?>index.php?page=louage-recherche" class="button alt">Back to search</a></li>
+            <li><a href="<?= BASE_URL ?>index.php?page=louage-reservation&amp;schedule=<?= $horaire->getId() ?>" class="button">Réserver une place</a></li>
+            <li><a href="<?= BASE_URL ?>index.php?page=louage-recherche" class="button alt">Retour à la recherche</a></li>
           </ul>
           <?php endif; ?>
         </section>

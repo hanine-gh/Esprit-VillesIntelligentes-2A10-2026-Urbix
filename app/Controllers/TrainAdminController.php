@@ -14,7 +14,7 @@ class TrainAdminController extends Controller
     use AdminTrait;
 
     protected string $page  = 'admin-train';
-    protected string $title = 'Train | Backoffice Smart City';
+    protected string $title = 'Train | Backoffice Urbix';
 
     private PDO $db;
 

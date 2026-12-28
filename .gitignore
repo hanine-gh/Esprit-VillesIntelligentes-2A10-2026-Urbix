@@ -1,0 +1,2 @@
+# Clés secrètes locales (Brevo, Stripe) : jamais sur GitHub
+config.local.php

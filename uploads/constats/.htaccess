@@ -1,0 +1,3 @@
+# Les constats (PDF) ne sont JAMAIS servis directement par Apache :
+# ils passent par index.php?page=accident-constat, qui vérifie les droits (admin ou chauffeur concerné).
+Require all denied

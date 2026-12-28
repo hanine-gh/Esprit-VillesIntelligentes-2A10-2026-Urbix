@@ -50,7 +50,7 @@ $liens = ['reserver' => 'Réserver', 'demarrer' => 'Déverrouiller', 'prolonger'
 								</div>
 								<div class="col-6 col-12-small">
 									<label for="duree_heures">Durée (heures)</label>
-									<input type="number" name="duree_heures" id="duree_heures" value="1"
+									<input type="text" inputmode="numeric" name="duree_heures" id="duree_heures" value="1"
 									       data-v-required="Indiquez la durée." data-v-int="1,24" data-v-msg="Durée : 1 à 24 heures." />
 								</div>
 								<div class="col-12">
@@ -82,7 +82,7 @@ $liens = ['reserver' => 'Réserver', 'demarrer' => 'Déverrouiller', 'prolonger'
 								<?php elseif ($action === 'prolonger'): ?>
 									<div class="col-6 col-12-small">
 										<label for="heures_ajout">Heures supplémentaires</label>
-										<input type="number" name="heures_ajout" id="heures_ajout" value="1"
+										<input type="text" inputmode="numeric" name="heures_ajout" id="heures_ajout" value="1"
 										       data-v-required="Indiquez le nombre d'heures." data-v-int="1,12" data-v-msg="1 à 12 heures." />
 									</div>
 								<?php elseif ($action === 'incident'): ?>

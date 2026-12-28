@@ -3,11 +3,15 @@ use App\Controllers\HomeController;
 use App\Controllers\LeftSidebarController;
 use App\Controllers\AuthController;
 use App\Controllers\DriverController;
+use App\Controllers\UserAdminController;
+use App\Controllers\MaintenanceController;
 use App\Controllers\TrajetController;
 use App\Controllers\StationController;
 use App\Controllers\ChauffeurController;
 use App\Controllers\BusController;
 use App\Controllers\VoyageurController;
+use App\Controllers\AccidentController;
+use App\Controllers\TicketController;
 use App\Controllers\MobiliteController;
 use App\Controllers\MobiliteAdminController;
 use App\Controllers\TrainVoyageurController;
@@ -19,6 +23,7 @@ use App\Controllers\TrainAlerteController;
 use App\Controllers\LouageController;
 use App\Controllers\LouageAdminController;
 use App\Controllers\CovoiturageController;
+use App\Controllers\CovoiturageAdminController;
 
 return [
     'home'          => [HomeController::class, 'index'],
@@ -26,6 +31,13 @@ return [
 
     // Authentification
     'register'      => [AuthController::class, 'registerAction'],
+    'register-verify'   => [AuthController::class, 'registerVerifyAction'],
+    'register-resend'   => [AuthController::class, 'registerResendAction'],
+    'register-modifier' => [AuthController::class, 'registerModifierAction'],
+    'password-forgot'   => [AuthController::class, 'passwordForgotAction'],
+    'password-reset'    => [AuthController::class, 'passwordResetAction'],
+    'password-resend'   => [AuthController::class, 'passwordResendAction'],
+    'password-annuler'  => [AuthController::class, 'passwordAnnulerAction'],
     'login'         => [AuthController::class, 'loginAction'],
     'logout'        => [AuthController::class, 'logoutAction'],
 
@@ -44,11 +56,20 @@ return [
     'mon-bus'             => [ChauffeurController::class, 'busCaseAction'],
     'mes-trajets'         => [ChauffeurController::class, 'trajetsAction'],
     'mes-trajets-station' => [ChauffeurController::class, 'stationCreateAction'],
+    'demandes-passagers'  => [ChauffeurController::class, 'demandesAction'],
+    'demande-repondre'    => [ChauffeurController::class, 'repondreAction'],
 
     // Espace administrateur (rôle admin uniquement = backoffice)
     'admin'         => [AuthController::class, 'adminAction'],
 
     // Backoffice : gestion des chauffeurs de bus (CRUD, admin uniquement)
+    // Gestion des comptes utilisateurs (CRUD admin)
+    'admin-users'         => [UserAdminController::class, 'indexAction'],
+    'admin-user-show'     => [UserAdminController::class, 'showAction'],
+    'admin-user-create'   => [UserAdminController::class, 'createAction'],
+    'admin-user-edit'     => [UserAdminController::class, 'editAction'],
+    'admin-user-delete'   => [UserAdminController::class, 'deleteAction'],
+
     'admin-drivers'       => [DriverController::class, 'indexAction'],
     'admin-driver-show'   => [DriverController::class, 'showAction'],
     'admin-driver-create' => [DriverController::class, 'createAction'],
@@ -68,6 +89,26 @@ return [
     'admin-bus-create' => [BusController::class, 'createAction'],
     'admin-bus-edit'   => [BusController::class, 'editAction'],
     'admin-bus-delete' => [BusController::class, 'deleteAction'],
+
+    // Backoffice : déclarations d'accident des bus (admin) + constat PDF (admin ou chauffeur concerné)
+    'admin-accidents'       => [AccidentController::class, 'indexAction'],
+    'admin-accident-statut' => [AccidentController::class, 'statutAction'],
+    'accident-constat'      => [AccidentController::class, 'constatAction'],
+
+    // Tickets en ligne : achat (voyageur) -> code e-mail -> paiement -> ticket QR ; contrôle (admin / chauffeur)
+    'ticket-acheter'         => [TicketController::class, 'acheterAction'],
+    'ticket-email'           => [TicketController::class, 'emailAction'],
+    'ticket-email-renvoyer'  => [TicketController::class, 'renvoyerAction'],
+    'ticket-paiement'        => [TicketController::class, 'paiementAction'],
+    'ticket-stripe'          => [TicketController::class, 'stripeAction'],
+    'ticket-stripe-retour'   => [TicketController::class, 'stripeRetourAction'],
+    'ticket-annuler'         => [TicketController::class, 'annulerAction'],
+    'mes-tickets'            => [TicketController::class, 'mesTicketsAction'],
+    'ticket-voir'            => [TicketController::class, 'voirAction'],
+    'ticket-controle'        => [TicketController::class, 'controleAction'],
+    'ticket-valider'         => [TicketController::class, 'validerAction'],
+    'tickets-chauffeur'      => [TicketController::class, 'chauffeurAction'],
+    'admin-tickets'          => [TicketController::class, 'adminIndexAction'],
 
     // Backoffice : stations d'un trajet (admin uniquement)
     'admin-station-create' => [StationController::class, 'createAction'],
@@ -100,6 +141,8 @@ return [
     'train-disponibles' => [TrainVoyageurController::class, 'disponiblesAction'],
     'train-suivi'       => [TrainVoyageurController::class, 'suiviAction'],
     'train-horaires'    => [TrainVoyageurController::class, 'horairesAction'],
+    'train-reseau'        => [TrainVoyageurController::class, 'reseauAction'],
+    'train-carte'         => [TrainVoyageurController::class, 'carteAction'],
     'train-alertes'     => [TrainVoyageurController::class, 'alertesAction'],
 
     'admin-train'               => [TrainAdminController::class, 'indexAction'],
@@ -120,6 +163,9 @@ return [
     'louage-stations'            => [LouageController::class, 'stationsAction'],
     'louage-suivi'               => [LouageController::class, 'suiviAction'],
     'louage-mes-reservations'    => [LouageController::class, 'mesReservationsAction'],
+    'louage-billet'       => [LouageController::class, 'billetAction'],
+    'louage-billet-email' => [LouageController::class, 'billetEmailAction'],
+    'louage-reclamation'  => [LouageController::class, 'reclamationAction'],
     'louage-reservation-annuler' => [LouageController::class, 'annulerAction'],
 
     'admin-louage'                     => [LouageAdminController::class, 'dashboardAction'],
@@ -139,6 +185,9 @@ return [
     'admin-louage-prix-delete'         => [LouageAdminController::class, 'prixDeleteAction'],
     'admin-louage-reclamations'        => [LouageAdminController::class, 'reclamationsAction'],
     'admin-louage-reclamation-resoudre'=> [LouageAdminController::class, 'reclamationResoudreAction'],
+    'admin-louage-billet'       => [LouageAdminController::class, 'billetAction'],
+    'admin-louage-billet-email' => [LouageAdminController::class, 'billetEmailAction'],
+    'admin-louage-controle'     => [LouageAdminController::class, 'controleAction'],
     'admin-louage-notification'        => [LouageAdminController::class, 'notificationAction'],
 
     // Covoiturage
@@ -146,4 +195,21 @@ return [
     'covoiturage-accepter'     => [CovoiturageController::class, 'accepterAction'],
     'covoiturage-annuler'      => [CovoiturageController::class, 'annulerAction'],
     'covoiturage-reservations' => [CovoiturageController::class, 'reservationsAction'],
+    // Covoiturage : backoffice (super admin)
+    'admin-covoiturage'                     => [CovoiturageAdminController::class, 'indexAction'],
+    'admin-covoiturage-trajet-save'         => [CovoiturageAdminController::class, 'trajetSaveAction'],
+    'admin-covoiturage-trajet-statut'       => [CovoiturageAdminController::class, 'trajetStatutAction'],
+    'admin-covoiturage-trajet-delete'       => [CovoiturageAdminController::class, 'trajetDeleteAction'],
+    'admin-covoiturage-reservations'        => [CovoiturageAdminController::class, 'reservationsAction'],
+    'admin-covoiturage-reservation-annuler' => [CovoiturageAdminController::class, 'reservationAnnulerAction'],
+    'admin-covoiturage-reservation-delete'  => [CovoiturageAdminController::class, 'reservationDeleteAction'],
+    'admin-covoiturage-vehicules'           => [CovoiturageAdminController::class, 'vehiculesAction'],
+    'admin-covoiturage-vehicule-save'       => [CovoiturageAdminController::class, 'vehiculeSaveAction'],
+    'admin-covoiturage-vehicule-delete'     => [CovoiturageAdminController::class, 'vehiculeDeleteAction'],
+    'admin-covoiturage-avis'                => [CovoiturageAdminController::class, 'avisAction'],
+    'admin-covoiturage-avis-delete'         => [CovoiturageAdminController::class, 'avisDeleteAction'],
+
+    // Module Maintenance (réparations) : une seule entrée, le module lit &mpage=...
+    // (front : utilisateur connecté ; backoffice : super admin)
+    'maintenance'         => [MaintenanceController::class, 'indexAction'],
 ];

@@ -17,7 +17,7 @@ class TrainController extends Controller
     public const ETATS = ['En circulation', 'En maintenance', 'Indisponible'];
 
     protected string $page  = 'admin-train-trains';
-    protected string $title = 'Trains | Backoffice Smart City';
+    protected string $title = 'Trains | Backoffice Urbix';
 
     private PDO $db;
 
@@ -29,8 +29,8 @@ class TrainController extends Controller
     private function valider(array $f): array
     {
         $e = [];
-        if (!preg_match('/^[A-Za-z0-9-]{1,10}$/', $f['numero'])) {
-            $e['numero'] = 'Le numéro du train est obligatoire (1 à 10 lettres ou chiffres).';
+        if (!preg_match('/^(?!000)\d{3}$/', $f['numero'])) {
+            $e['numero'] = 'Le numéro du train est obligatoire : 3 chiffres, de 001 à 999.';
         } else {
             $stmt = $this->db->prepare('SELECT COUNT(*) FROM train_trains WHERE numero = :n AND id <> :id');
             $stmt->execute(['n' => $f['numero'], 'id' => $f['id']]);
@@ -49,6 +49,35 @@ class TrainController extends Controller
         }
         if (!in_array($f['etat'], self::ETATS, true)) {
             $e['etat'] = 'Choisissez un état.';
+        }
+        return $e ?: $this->reglesMetier($f);
+    }
+
+    /**
+     * Règles métier (dernière version du module Train) :
+     * - la station de début doit faire partie de l'itinéraire de la ligne ;
+     * - un train ne peut pas être « En circulation » sur une ligne interrompue ;
+     * - un train qui a des horaires sur une ligne ne peut pas changer de ligne.
+     */
+    private function reglesMetier(array $f): array
+    {
+        $e = [];
+        foreach ($this->getTrainLignes() as $l) {
+            if ($l->getId() !== $f['ligne']) {
+                continue;
+            }
+            if (!in_array($f['depart'], $l->getItineraire(), true)) {
+                $e['depart'] = 'La station de début doit appartenir à la ' . $l->getNom()
+                    . ' (' . implode(', ', $l->getItineraire()) . ').';
+            }
+            if ($l->getEtat() === 'Interrompue' && $f['etat'] === 'En circulation') {
+                $e['etat'] = 'La ' . $l->getNom() . ' est interrompue : le train ne peut pas être en circulation.';
+            }
+        }
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM train_horaires WHERE train_id = :id AND ligne_id <> :ligne');
+        $stmt->execute(['id' => $f['id'], 'ligne' => $f['ligne']]);
+        if ((int) $stmt->fetchColumn() > 0) {
+            $e['ligne'] = "Ce train a des horaires sur une autre ligne : supprimez-les avant de changer sa ligne.";
         }
         return $e;
     }
@@ -103,9 +132,15 @@ class TrainController extends Controller
             }
         }
 
+        // Recherche par numéro et filtre par ligne
+        $filtre = ['q' => trim((string) ($_GET['q'] ?? '')), 'ligne' => $this->intFromQuery('f_ligne')];
+        $trains = array_values(array_filter($this->getTrains(), fn($t) =>
+            ($filtre['q'] === '' || str_contains($t->getNumero(), $filtre['q']))
+            && (!$filtre['ligne'] || $t->getLigneId() === $filtre['ligne'])));
+
         $this->render('admin_train_trains', [
             'form' => $form, 'erreurs' => $erreurs, 'flash' => $this->popFlash(),
-            'trains' => $this->getTrains(), 'lignes' => $this->getTrainLignes(),
+            'trains' => $trains, 'filtre' => $filtre, 'lignes' => $this->getTrainLignes(),
             'etats' => self::ETATS, 'stations' => self::trainStations(),
         ], 'layout_admin');
     }

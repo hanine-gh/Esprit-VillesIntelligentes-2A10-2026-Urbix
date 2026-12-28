@@ -17,7 +17,7 @@ class TrainHoraireController extends Controller
     public const ETATS = ["A l'heure" => "À l'heure", 'En retard' => 'En retard', 'Annulé' => 'Annulé'];
 
     protected string $page  = 'admin-train-horaires';
-    protected string $title = 'Horaires des trains | Backoffice Smart City';
+    protected string $title = 'Horaires des trains | Backoffice Urbix';
 
     private PDO $db;
 
@@ -58,8 +58,8 @@ class TrainHoraireController extends Controller
         if (!isset(self::ETATS[$f['etat']])) {
             $e['etat'] = "Choisissez l'état du trajet.";
         }
-        if ($f['prix'] !== '' && (!is_numeric($f['prix']) || (float) $f['prix'] < 0 || (float) $f['prix'] > 1000)) {
-            $e['prix'] = 'Le prix doit être un nombre entre 0 et 1000 DT.';
+        if (!is_numeric($f['prix']) || (float) $f['prix'] < 0.001 || (float) $f['prix'] > 1000) {
+            $e['prix'] = 'Le prix est obligatoire : un nombre positif (1000 DT au maximum).';
         }
         return $e;
     }

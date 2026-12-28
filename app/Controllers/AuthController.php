@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Config\Database;
 use App\Models\UserModel;
+use App\Services\MailService;
 use PDO;
 use PDOException;
 
@@ -20,7 +21,7 @@ class AuthController extends Controller
     // Contrôle de saisie + CSRF partagés avec DriverController (même règles partout)
     use UserFormTrait;
 
-    protected string $title     = 'Smart City';
+    protected string $title     = 'Urbix';
     protected string $bodyClass = 'no-sidebar is-preload';
 
     // Valeurs autorisées (liste blanche) : identiques aux ENUM de la table users
@@ -38,6 +39,11 @@ class AuthController extends Controller
         'location'            => 'Location',
         'reparation_vehicule' => 'Réparation de véhicule',
     ];
+
+    // Vérification de l'adresse e-mail à l'inscription (code à 6 chiffres envoyé par e-mail)
+    private const CODE_MINUTES      = 10; // durée de validité du code
+    private const CODE_ESSAIS       = 5;  // nombre d'essais avant de devoir redemander un code
+    private const CODE_DELAI_RENVOI = 60; // secondes entre deux envois
 
     private PDO $db;
 
@@ -101,10 +107,29 @@ class AuthController extends Controller
             return $errors;
         }
 
+        // Le compte n'est PAS encore créé : il le sera après la vérification du code reçu par e-mail.
+        // Les données (mot de passe déjà haché) attendent en session.
+        $_SESSION['inscription'] = [
+            'donnees'  => $d,
+            'password' => password_hash($password, PASSWORD_DEFAULT), // hachage irréversible
+        ];
+
+        return [];
+    }
+
+    /** Crée le compte une fois l'adresse e-mail vérifiée. Retourne la liste des erreurs. */
+    private function creerCompte(array $d, string $passwordHash): array
+    {
+        $errors = [];
+
+        if ($this->findByEmail($d['email'])) {
+            return ["Cette adresse email est déjà utilisée."];
+        }
+
         // --- Construction du Model ---
         $user = new UserModel();
         $this->fillUser($user, $d);
-        $user->setPassword(password_hash($password, PASSWORD_DEFAULT)); // hachage irréversible
+        $user->setPassword($passwordHash);
 
         // --- Insertion : requête préparée (protection injection SQL) ---
         // La colonne "role" n'est PAS envoyée : la base met 'user' par défaut.
@@ -379,8 +404,9 @@ class AuthController extends Controller
         }
 
         // GET : pas de page d'inscription séparée, on ouvre la popup
+        // (sur l'étape « code » si une vérification est en cours)
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            self::openPopup('register');
+            self::openPopup(!empty($_SESSION['inscription']['code_hash']) ? 'verify' : 'register');
         }
 
         $errors = $this->register($_POST);
@@ -393,9 +419,239 @@ class AuthController extends Controller
             self::openPopup('register', $errors, $old);
         }
 
-        // Succès : la popup s'ouvre sur l'onglet Login avec un message vert
-        self::openPopup('login', [], ['email' => $this->field($_POST, 'email')],
-            "Compte créé avec succès, vous pouvez maintenant vous connecter.");
+        // Formulaire valide : on envoie le code de vérification à l'adresse saisie
+        $this->envoyerCodeInscription();
+    }
+
+    /** Génère un code, le garde haché en session et l'envoie par e-mail, puis ouvre l'étape « vérification ». */
+    private function envoyerCodeInscription(): void
+    {
+        $code = (string) random_int(100000, 999999);
+        $_SESSION['inscription']['code_hash'] = password_hash($code, PASSWORD_DEFAULT);
+        $_SESSION['inscription']['expire']    = time() + self::CODE_MINUTES * 60;
+        $_SESSION['inscription']['essais']    = 0;
+        $_SESSION['inscription']['envoye_at'] = time();
+
+        $d  = $_SESSION['inscription']['donnees'];
+        $ok = MailService::envoyer(
+            $d['email'],
+            $d['prenom'] . ' ' . $d['nom'],
+            'Votre code de vérification Urbix : ' . $code,
+            MailService::htmlCodeInscription($d['prenom'], $code)
+        );
+
+        if (!$ok) {
+            self::openPopup('verify', ["L'e-mail n'a pas pu être envoyé. Vérifiez l'adresse ou cliquez sur « Renvoyer le code »."]);
+        }
+        if (MailService::modeTest()) {
+            self::openPopup('verify', [], [], null, "MODE TEST (aucun e-mail envoyé) — votre code est : {$code}");
+        }
+        self::openPopup('verify', [], [], "Un code à 6 chiffres a été envoyé à {$d['email']}. Vérifiez aussi le dossier Spam.");
+    }
+
+    // index.php?page=register-verify  (POST : code reçu par e-mail)
+    public function registerVerifyAction(): void
+    {
+        if (self::isAuthenticated()) {
+            self::redirectToSpace();
+        }
+        $insc = $_SESSION['inscription'] ?? null;
+        if (!is_array($insc) || empty($insc['code_hash'])) {
+            self::openPopup('register', ["Votre demande d'inscription a expiré. Veuillez remplir à nouveau le formulaire."]);
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            self::openPopup('verify');
+        }
+        if (!$this->verifyCsrfToken(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
+            self::openPopup('verify', ["Jeton de sécurité invalide. Veuillez réessayer."]);
+        }
+
+        $code = preg_replace('/\s+/', '', $this->field($_POST, 'code'));
+        if (!preg_match('/^\d{6}$/', $code)) {
+            self::openPopup('verify', ["Le code contient 6 chiffres."]);
+        }
+        if (time() > $insc['expire']) {
+            self::openPopup('verify', ["Ce code a expiré. Cliquez sur « Renvoyer le code »."]);
+        }
+        if ($insc['essais'] >= self::CODE_ESSAIS) {
+            self::openPopup('verify', ["Trop d'essais. Cliquez sur « Renvoyer le code »."]);
+        }
+        if (!password_verify($code, $insc['code_hash'])) {
+            $_SESSION['inscription']['essais']++;
+            $reste = self::CODE_ESSAIS - $_SESSION['inscription']['essais'];
+            self::openPopup('verify', ["Code incorrect. Il vous reste {$reste} essai(s)."]);
+        }
+
+        // Code correct : création du compte
+        $errors = $this->creerCompte($insc['donnees'], $insc['password']);
+        $email  = $insc['donnees']['email'];
+        unset($_SESSION['inscription']);
+        if (!empty($errors)) {
+            self::openPopup('register', $errors, $insc['donnees']);
+        }
+
+        // Succès : la popup s'ouvre sur l'onglet Connexion avec un message vert
+        self::openPopup('login', [], ['email' => $email],
+            "Adresse e-mail vérifiée : votre compte est créé, vous pouvez maintenant vous connecter.");
+    }
+
+    // index.php?page=register-resend  (POST : renvoyer un nouveau code)
+    public function registerResendAction(): void
+    {
+        $insc = $_SESSION['inscription'] ?? null;
+        if (!is_array($insc) || empty($insc['code_hash'])) {
+            self::openPopup('register', ["Votre demande d'inscription a expiré. Veuillez remplir à nouveau le formulaire."]);
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST'
+            || !$this->verifyCsrfToken(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
+            self::openPopup('verify', ["Jeton de sécurité invalide. Veuillez réessayer."]);
+        }
+        $attente = $insc['envoye_at'] + self::CODE_DELAI_RENVOI - time();
+        if ($attente > 0) {
+            self::openPopup('verify', ["Patientez encore {$attente} secondes avant de demander un nouveau code."]);
+        }
+        $this->envoyerCodeInscription();
+    }
+
+    // index.php?page=register-modifier  (revenir au formulaire pour corriger l'adresse e-mail)
+    public function registerModifierAction(): void
+    {
+        $old = $_SESSION['inscription']['donnees'] ?? [];
+        unset($_SESSION['inscription']);
+        self::openPopup('register', [], $old);
+    }
+
+    // =====================================
+    // MOT DE PASSE OUBLIÉ (code à 6 chiffres envoyé par e-mail)
+    // =====================================
+
+    // index.php?page=password-forgot  (GET : ouvre l'étape ; POST : adresse e-mail saisie)
+    public function passwordForgotAction(): void
+    {
+        if (self::isAuthenticated()) {
+            self::redirectToSpace();
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            self::openPopup('forgot');
+        }
+        if (!$this->verifyCsrfToken(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
+            self::openPopup('forgot', ["Jeton de sécurité invalide. Veuillez réessayer."]);
+        }
+
+        $email = $this->field($_POST, 'email');
+        if ($email === '') {
+            self::openPopup('forgot', ["Veuillez saisir votre adresse e-mail."], ['email' => $email]);
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            self::openPopup('forgot', ["Adresse e-mail invalide."], ['email' => $email]);
+        }
+
+        // Même suite que le compte existe ou non : on ne révèle jamais si une adresse est inscrite
+        $user = $this->findByEmail($email);
+        $_SESSION['reinit_mdp'] = [
+            'user_id' => $user ? $user->getId() : null,
+            'email'   => $email,
+            'prenom'  => $user ? $user->getPrenom() : '',
+        ];
+        $this->envoyerCodeReinit();
+    }
+
+    /** Génère le code (gardé haché en session), l'envoie si le compte existe, puis ouvre l'étape « nouveau mot de passe ». */
+    private function envoyerCodeReinit(): void
+    {
+        $code = (string) random_int(100000, 999999);
+        $_SESSION['reinit_mdp']['code_hash'] = password_hash($code, PASSWORD_DEFAULT);
+        $_SESSION['reinit_mdp']['expire']    = time() + self::CODE_MINUTES * 60;
+        $_SESSION['reinit_mdp']['essais']    = 0;
+        $_SESSION['reinit_mdp']['envoye_at'] = time();
+
+        $r = $_SESSION['reinit_mdp'];
+        if ($r['user_id'] !== null) {
+            $ok = MailService::envoyer(
+                $r['email'],
+                $r['prenom'],
+                'Réinitialisation de votre mot de passe Urbix : ' . $code,
+                MailService::htmlCodeMotDePasse($r['prenom'], $code)
+            );
+            if (!$ok) {
+                self::openPopup('reset', ["L'e-mail n'a pas pu être envoyé. Cliquez sur « Renvoyer le code »."]);
+            }
+            if (MailService::modeTest()) {
+                self::openPopup('reset', [], [], null, "MODE TEST (aucun e-mail envoyé) — votre code est : {$code}");
+            }
+        }
+        self::openPopup('reset', [], [], "Si un compte existe pour {$r['email']}, un code à 6 chiffres vient d'y être envoyé. Vérifiez aussi le dossier Spam.");
+    }
+
+    // index.php?page=password-reset  (POST : code + nouveau mot de passe)
+    public function passwordResetAction(): void
+    {
+        $r = $_SESSION['reinit_mdp'] ?? null;
+        if (!is_array($r) || empty($r['code_hash'])) {
+            self::openPopup('forgot', ["Votre demande a expiré. Saisissez à nouveau votre adresse e-mail."]);
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            self::openPopup('reset');
+        }
+        if (!$this->verifyCsrfToken(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
+            self::openPopup('reset', ["Jeton de sécurité invalide. Veuillez réessayer."]);
+        }
+
+        $code     = preg_replace('/\s+/', '', $this->field($_POST, 'code'));
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+        $confirm  = is_string($_POST['password_confirm'] ?? null) ? $_POST['password_confirm'] : '';
+
+        if (!preg_match('/^\d{6}$/', $code)) {
+            self::openPopup('reset', ["Le code contient 6 chiffres."]);
+        }
+        $erreursMdp = $this->validatePassword($password, $confirm);
+        if (!empty($erreursMdp)) {
+            self::openPopup('reset', $erreursMdp);
+        }
+        if (time() > $r['expire']) {
+            self::openPopup('reset', ["Ce code a expiré. Cliquez sur « Renvoyer le code »."]);
+        }
+        if ($r['essais'] >= self::CODE_ESSAIS) {
+            self::openPopup('reset', ["Trop d'essais. Cliquez sur « Renvoyer le code »."]);
+        }
+        // Compte inexistant : le code est toujours refusé (même message qu'un mauvais code)
+        if ($r['user_id'] === null || !password_verify($code, $r['code_hash'])) {
+            $_SESSION['reinit_mdp']['essais']++;
+            $reste = self::CODE_ESSAIS - $_SESSION['reinit_mdp']['essais'];
+            self::openPopup('reset', ["Code incorrect. Il vous reste {$reste} essai(s)."]);
+        }
+
+        $stmt = $this->db->prepare('UPDATE users SET password = :p WHERE id = :id');
+        $stmt->execute(['p' => password_hash($password, PASSWORD_DEFAULT), 'id' => $r['user_id']]);
+        unset($_SESSION['reinit_mdp']);
+
+        self::openPopup('login', [], ['email' => $r['email']],
+            "Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.");
+    }
+
+    // index.php?page=password-resend  (POST : renvoyer un nouveau code)
+    public function passwordResendAction(): void
+    {
+        $r = $_SESSION['reinit_mdp'] ?? null;
+        if (!is_array($r) || empty($r['code_hash'])) {
+            self::openPopup('forgot', ["Votre demande a expiré. Saisissez à nouveau votre adresse e-mail."]);
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST'
+            || !$this->verifyCsrfToken(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
+            self::openPopup('reset', ["Jeton de sécurité invalide. Veuillez réessayer."]);
+        }
+        $attente = $r['envoye_at'] + self::CODE_DELAI_RENVOI - time();
+        if ($attente > 0) {
+            self::openPopup('reset', ["Patientez encore {$attente} secondes avant de demander un nouveau code."]);
+        }
+        $this->envoyerCodeReinit();
+    }
+
+    // index.php?page=password-annuler  (abandonner et revenir à la connexion)
+    public function passwordAnnulerAction(): void
+    {
+        unset($_SESSION['reinit_mdp']);
+        self::openPopup('login');
     }
 
     // index.php?page=login  (formulaire "Login" de la popup)
@@ -446,7 +702,7 @@ class AuthController extends Controller
         unset($_SESSION['profile_flash']);
 
         $this->page  = 'dashboard';
-        $this->title = 'Mon profil | Smart City';
+        $this->title = 'Mon profil | Urbix';
         $this->render('user_space', [
             'user'           => $user,
             'editMode'       => isset($_GET['edit']) || !empty($flash['errors']),
@@ -500,7 +756,7 @@ class AuthController extends Controller
         $_SESSION['admin_scope'] = $user->getAdminScope();
 
         $this->page  = 'admin';
-        $this->title = 'Backoffice | Smart City';
+        $this->title = 'Backoffice | Urbix';
         $this->render('admin_space', [
             'user'         => $user,
             'allUsers'     => $this->getAllUsers(),

@@ -1,0 +1,2 @@
+jsQR (https://github.com/cozmo/jsQR) - Copyright Cosmo Wolfe - Licence Apache 2.0.
+Utilisé par le module Louage pour lire le QR code des billets avec la caméra.

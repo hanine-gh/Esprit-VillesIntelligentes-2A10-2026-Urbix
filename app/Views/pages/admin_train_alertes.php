@@ -30,7 +30,7 @@ $edition = $form['id'] > 0;
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="al-train" class="form-label">Train (facultatif)</label>
-                            <select id="al-train" name="numero_train" class="form-select">
+                            <select id="al-train" name="numero_train" class="form-select" data-v-required="Choisissez le train.">
                                 <option value="">Aucun train</option>
                                 <?php foreach ($trains as $t): ?><option value="<?= e($t->getNumero()) ?>" <?= $form['numero_train'] === $t->getNumero() ? 'selected' : '' ?>>Train <?= e($t->getNumero()) ?></option><?php endforeach; ?>
                             </select>
@@ -44,15 +44,15 @@ $edition = $form['id'] > 0;
                         </div>
                         <div class="col-md-3 mb-3">
                             <label for="al-station" class="form-label">Station concernée</label>
-                            <select id="al-station" name="station" class="form-select">
+                            <select id="al-station" name="station" class="form-select" data-v-required="Choisissez la station.">
                                 <option value="">Aucune station</option>
                                 <?php foreach ($stations as $s): ?><option value="<?= e($s) ?>" <?= $form['station'] === $s ? 'selected' : '' ?>><?= e($s) ?></option><?php endforeach; ?>
                             </select>
                         </div>
                         <div class="col-md-3 mb-3">
                             <label for="al-duree" class="form-label">Durée du retard (min)</label>
-                            <input type="number" id="al-duree" name="duree_retard" class="form-control" value="<?= e($form['duree_retard']) ?>"
-                                   data-v-int="0,1440" data-v-msg="Entre 0 et 1440 minutes.">
+                            <input type="text" inputmode="numeric" id="al-duree" name="duree_retard" class="form-control" value="<?= e($form['duree_retard']) ?>"
+                                   data-v-int="1,1440" data-v-msg="Entre 1 et 1440 minutes.">
                         </div>
                         <div class="col-md-3 mb-3">
                             <label for="al-date" class="form-label">Date de l'alerte</label>
@@ -62,12 +62,12 @@ $edition = $form['id'] > 0;
                         <div class="col-md-3 mb-3">
                             <label for="al-heure" class="form-label">Heure de l'alerte</label>
                             <input type="time" id="al-heure" name="heure_alerte" class="form-control" value="<?= e($form['heure_alerte']) ?>"
-                                   data-v-time data-v-msg="Heure invalide.">
+                                   data-v-required="L'heure est obligatoire." data-v-time data-v-msg="Heure invalide.">
                         </div>
                         <div class="col-md-8 mb-3">
                             <label for="al-desc" class="form-label">Description</label>
                             <textarea id="al-desc" name="description" class="form-control" rows="3" placeholder="Décrire le problème..."
-                                      data-v-maxlength="500" data-v-msg="500 caractères au maximum."><?= e($form['description']) ?></textarea>
+                                      data-v-required="La description est obligatoire." data-v-maxlength="500" data-v-msg="500 caractères au maximum."><?= e($form['description']) ?></textarea>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="al-etat" class="form-label">État de l'alerte</label>

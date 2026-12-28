@@ -18,7 +18,7 @@ class TrainLigneController extends Controller
     public const ETATS = ['En service', 'Perturbée', 'Interrompue'];
 
     protected string $page  = 'admin-train-lignes';
-    protected string $title = 'Lignes ferroviaires | Backoffice Smart City';
+    protected string $title = 'Lignes ferroviaires | Backoffice Urbix';
 
     private PDO $db;
 
@@ -30,8 +30,8 @@ class TrainLigneController extends Controller
     private function valider(array $f): array
     {
         $e = [];
-        if ($f['nom'] === '' || mb_strlen($f['nom']) > 50) {
-            $e['nom_ligne'] = 'Le nom de la ligne est obligatoire (50 caractères au maximum).';
+        if (!preg_match('/^Ligne [A-Z]$/', $f['nom'])) {
+            $e['nom_ligne'] = 'Le nom de la ligne est une lettre de A à Z (exemple : A pour « Ligne A »).';
         } else {
             $stmt = $this->db->prepare('SELECT COUNT(*) FROM train_lignes WHERE nom = :n AND id <> :id');
             $stmt->execute(['n' => $f['nom'], 'id' => $f['id']]);
@@ -47,11 +47,14 @@ class TrainLigneController extends Controller
         } elseif ($f['depart'] === $f['arrivee']) {
             $e['arrivee'] = "La station d'arrivée doit être différente de la station de départ.";
         }
-        if (mb_strlen($f['stations']) > 255) {
+        $milieu = array_filter(array_map('trim', explode(',', $f['stations'])), 'strlen');
+        if (count($milieu) !== count(array_unique($milieu)) || array_intersect($milieu, [$f['depart'], $f['arrivee']])) {
+            $e['stations'] = "Les stations intermédiaires ne doivent pas se répéter ni contenir le départ ou l'arrivée.";
+        } elseif (mb_strlen($f['stations']) > 255) {
             $e['stations'] = 'Les stations intermédiaires ne doivent pas dépasser 255 caractères.';
         }
-        if ($f['distance'] !== '' && (!is_numeric($f['distance']) || (float) $f['distance'] < 0 || (float) $f['distance'] > 1000)) {
-            $e['distance'] = 'La distance doit être un nombre entre 0 et 1000 km.';
+        if (!is_numeric($f['distance']) || (float) $f['distance'] < 0.1 || (float) $f['distance'] > 1000) {
+            $e['distance'] = 'La distance est obligatoire : un nombre entre 0,1 et 1000 km.';
         }
         if (!in_array($f['etat'], self::ETATS, true)) {
             $e['etat'] = 'Choisissez un état.';
@@ -69,10 +72,10 @@ class TrainLigneController extends Controller
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $form = [
                 'id'       => $this->intFromPost(),
-                'nom'      => trim((string) ($_POST['nom_ligne'] ?? '')),
+                'nom'      => self::nomLigne((string) ($_POST['nom_ligne'] ?? '')),
                 'depart'   => (string) ($_POST['depart'] ?? ''),
                 'arrivee'  => (string) ($_POST['arrivee'] ?? ''),
-                'stations' => trim((string) ($_POST['stations'] ?? '')),
+                'stations' => self::stationsIntermediaires((string) ($_POST['stations'] ?? '')),
                 'distance' => trim(str_replace(',', '.', (string) ($_POST['distance'] ?? ''))),
                 'etat'     => (string) ($_POST['etat'] ?? ''),
             ];
@@ -94,7 +97,15 @@ class TrainLigneController extends Controller
                     $this->db->prepare('UPDATE train_lignes SET nom = :nom, station_depart = :dep, station_arrivee = :arr,
                                                stations_intermediaires = :st, distance = :km, etat = :etat WHERE id = :id')
                         ->execute($params + ['id' => $l->getId()]);
-                    $this->flash('success', $l->getNom() . ' modifiée.');
+                    // Règle métier : une ligne interrompue rend indisponibles ses trains en circulation
+                    $nbArretes = 0;
+                    if ($l->getEtat() === 'Interrompue') {
+                        $stmt = $this->db->prepare("UPDATE train_trains SET etat = 'Indisponible' WHERE ligne_id = :id AND etat = 'En circulation'");
+                        $stmt->execute(['id' => $l->getId()]);
+                        $nbArretes = $stmt->rowCount();
+                    }
+                    $this->flash('success', $l->getNom() . ' modifiée.'
+                        . ($nbArretes ? " Ligne interrompue : $nbArretes train(s) passé(s) en « Indisponible »." : ''));
                 } else {
                     $this->db->prepare('INSERT INTO train_lignes (nom, station_depart, station_arrivee, stations_intermediaires, distance, etat)
                                         VALUES (:nom, :dep, :arr, :st, :km, :etat)')
@@ -114,10 +125,43 @@ class TrainLigneController extends Controller
             }
         }
 
+        // Trains et capacité totale de chaque ligne
+        $stats = $this->db->query(
+            "SELECT ligne_id, GROUP_CONCAT(numero ORDER BY numero SEPARATOR ', ') AS numeros, SUM(capacite) AS places
+             FROM train_trains GROUP BY ligne_id"
+        )->fetchAll(PDO::FETCH_UNIQUE);
+
+        // Filtre : une seule ligne (0 = toutes)
+        $choix  = $this->intFromQuery('ligne');
+        $toutes = $this->getTrainLignes();
+        $lignes = array_values(array_filter($toutes, fn($l) => !$choix || $l->getId() === $choix));
+
         $this->render('admin_train_lignes', [
             'form' => $form, 'erreurs' => $erreurs, 'flash' => $this->popFlash(),
-            'lignes' => $this->getTrainLignes(), 'etats' => self::ETATS, 'stations' => self::trainStations(),
+            'lignes' => $lignes, 'toutes' => $toutes, 'choix' => $choix, 'stats' => $stats,
+            'etats' => self::ETATS, 'stations' => self::trainStations(),
         ], 'layout_admin');
+    }
+
+    /** "a", "A" ou "Ligne a" -> "Ligne A" (le nom d'une ligne est une lettre). */
+    private static function nomLigne(string $saisie): string
+    {
+        $v = strtoupper(trim(preg_replace('/^\s*ligne\s*/i', '', $saisie) ?? ''));
+        return preg_match('/^[A-Z]$/', $v) ? 'Ligne ' . $v : trim($saisie);
+    }
+
+    /** Stations séparées par des virgules, avec l'orthographe officielle (Ariana, Le Bardo...). */
+    private static function stationsIntermediaires(string $saisie): string
+    {
+        $noms = array_filter(array_map('trim', explode(',', $saisie)), 'strlen');
+        return implode(', ', array_map(static function (string $nom): string {
+            foreach (self::trainStations() as $s) {
+                if (strcasecmp($s, $nom) === 0) {
+                    return $s;
+                }
+            }
+            return $nom;
+        }, $noms));
     }
 
     public function deleteAction(): void

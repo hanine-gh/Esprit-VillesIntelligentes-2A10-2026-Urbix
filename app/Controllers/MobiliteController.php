@@ -33,7 +33,7 @@ class MobiliteController extends Controller
     ];
 
     protected string $page      = 'location';
-    protected string $title     = 'Location Moto, Trottinette & Vélo | Smart City';
+    protected string $title     = 'Location Moto, Trottinette & Vélo | Urbix';
     protected string $bodyClass = 'no-sidebar is-preload';
 
     private PDO $db;
@@ -163,7 +163,7 @@ class MobiliteController extends Controller
 
         $titrePage = self::TITRES_ACTION[$action];
         $this->page  = 'location-' . $action;
-        $this->title = $titrePage . ' | Smart City';
+        $this->title = $titrePage . ' | Urbix';
 
         $this->render('location_action', [
             'action'             => $action,

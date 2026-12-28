@@ -3,7 +3,7 @@ namespace App\Controllers;
 
 abstract class Controller {
     protected string $page      = '';
-    protected string $title     = 'Smart City';
+    protected string $title     = 'Urbix';
     protected string $bodyClass = '';
 
     /**

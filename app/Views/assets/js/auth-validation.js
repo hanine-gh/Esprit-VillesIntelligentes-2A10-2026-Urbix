@@ -152,9 +152,31 @@
     attach(document.getElementById('auth-register-form'), validateRegister);
     attach(document.getElementById('profile-form'), validateProfile);
 
-    // Backoffice : ajout (mot de passe obligatoire) / modification (mot de passe facultatif) d'un chauffeur
-    var driverForm = document.getElementById('driver-form');
-    attach(driverForm, function (form) {
+    // Mot de passe oublié : adresse e-mail, puis code + nouveau mot de passe
+    attach(document.getElementById('auth-forgot-form'), function (form) {
+        var email = value(form, 'email');
+        if (email === '') return { email: 'Veuillez saisir votre email.' };
+        if (!EMAIL_REGEX.test(email)) return { email: 'Adresse email invalide.' };
+        return {};
+    });
+    attach(document.getElementById('auth-reset-form'), function (form) {
+        var errors = {};
+        var code = value(form, 'code').replace(/\s+/g, '');
+        if (code === '') errors.code = 'Saisissez le code reçu par e-mail.';
+        else if (!/^\d{6}$/.test(code)) errors.code = 'Le code contient 6 chiffres.';
+        return validatePasswordFields(form, errors);
+    });
+
+    // Inscription, 2e étape : le code reçu par e-mail (6 chiffres)
+    attach(document.getElementById('auth-verify-form'), function (form) {
+        var code = value(form, 'code').replace(/\s+/g, '');
+        if (code === '') return { code: 'Saisissez le code reçu par e-mail.' };
+        if (!/^\d{6}$/.test(code)) return { code: 'Le code contient 6 chiffres.' };
+        return {};
+    });
+
+    // Backoffice : ajout / modification d'un chauffeur (driver-form) ou d'un compte utilisateur (user-form)
+    var validateAdminUser = function (form) {
         var errors = validatePersonal(form);
         var isEdit = form.getAttribute('data-mode') === 'edit';
         var wantsChange = form.elements.password.value !== '' || form.elements.password_confirm.value !== '';
@@ -162,5 +184,7 @@
             validatePasswordFields(form, errors);
         }
         return errors;
-    });
+    };
+    attach(document.getElementById('driver-form'), validateAdminUser);
+    attach(document.getElementById('user-form'), validateAdminUser);
 })();

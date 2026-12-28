@@ -1,7 +1,8 @@
 <?php
 /**
  * Vue : demandes de STOP du voyageur connecté (frontoffice).
- * Variables : $demandes (DemandeStopModel[]), $statuts, $flash, $csrfToken
+ * Variables : $demandes (DemandeStopModel[]), $statuts, $flash, $csrfToken,
+ *             $tickets (["demandeId" => ["id" => …, "statut" => …]] : ticket acheté pour chaque demande)
  */
 $badge = ['en_attente' => 'auth-badge-user', 'acceptee' => 'auth-badge-service', 'refusee' => 'auth-badge-admin'];
 ?>
@@ -26,11 +27,17 @@ $badge = ['en_attente' => 'auth-badge-user', 'acceptee' => 'auth-badge-service',
                         <div class="demande-main">
                             <span class="trajet-code"><?= e($d->getTrajetCode()) ?></span>
                             <div>
-                                <strong><i class="fas fa-map-marker-alt"></i> <?= e($d->getStationNom()) ?></strong>
-                                <small><?= e($d->getStationAdresse()) ?></small>
+                                <?php if ($d->getStationId()): ?>
+                                    <strong><i class="fas fa-map-marker-alt"></i> <?= e($d->getStationNom()) ?></strong>
+                                    <small><?= e($d->getStationAdresse()) ?></small>
+                                <?php else: ?>
+                                    <strong><i class="fas fa-map-marker-alt"></i> <?= e($d->getLieu()) ?></strong>
+                                    <small>Lieu indiqué par vous (trajet sans station)</small>
+                                <?php endif; ?>
                                 <span class="demande-info">
                                     <i class="far fa-calendar-alt"></i> <?= e(date('d/m/Y', strtotime($d->getDateTrajet()))) ?>
-                                    · <i class="far fa-clock"></i> passage à <?= e($d->getHeurePassage()) ?>
+                                    · <i class="far fa-clock"></i>
+                                    <?= $d->getStationId() ? 'passage à ' . e($d->getHeurePassage()) : 'départ du trajet à ' . e($d->getTrajetHeureDepart()) ?>
                                     · <i class="fas fa-user-friends"></i> <?= $d->getNbPersonnes() ?> pers.
                                 </span>
                                 <?php if ($d->getMessage()): ?>
@@ -40,6 +47,12 @@ $badge = ['en_attente' => 'auth-badge-user', 'acceptee' => 'auth-badge-service',
                         </div>
                         <div class="demande-side">
                             <span class="auth-badge <?= $badge[$d->getStatut()] ?? '' ?>"><?= e($statuts[$d->getStatut()] ?? $d->getStatut()) ?></span>
+                            <?php $tk = $tickets[$d->getId()] ?? null; ?>
+                            <?php if ($tk && in_array($tk['statut'], ['payee', 'utilisee'], true)): ?>
+                                <a href="<?= BASE_URL ?>index.php?page=ticket-voir&amp;id=<?= (int) $tk['id'] ?>" class="auth-btn ticket-buy-btn demande-cancel"><i class="fas fa-qrcode"></i> Mon ticket</a>
+                            <?php elseif ($d->getStatut() !== 'refusee' && $d->getDateTrajet() >= date('Y-m-d')): ?>
+                                <a href="<?= BASE_URL ?>index.php?page=ticket-acheter&amp;demande=<?= (int) $d->getId() ?>" class="auth-btn ticket-buy-btn demande-cancel"><i class="fas fa-credit-card"></i> <?= $tk ? 'Finir le paiement' : 'Payer le ticket' ?></a>
+                            <?php endif; ?>
                             <?php if ($d->getStatut() === 'en_attente'): ?>
                                 <form method="post" action="<?= BASE_URL ?>index.php?page=demande-stop-annuler" data-confirm="Annuler cette demande de STOP ?">
                                     <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">

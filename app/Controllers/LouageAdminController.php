@@ -11,6 +11,7 @@ use App\Models\LouageReservationModel;
 use App\Models\LouageRouteModel;
 use App\Models\LouageStationModel;
 use App\Models\LouageVehiculeModel;
+use App\Services\LouageBilletService;
 use PDO;
 use PDOException;
 
@@ -48,7 +49,7 @@ class LouageAdminController extends Controller
     private function afficher(string $page, string $titre, string $vue, array $data): void
     {
         $this->page  = $page;
-        $this->title = $titre . ' | Backoffice Smart City';
+        $this->title = $titre . ' | Backoffice Urbix';
         $this->render($vue, $data + ['flash' => $this->popFlash()], 'layout_admin');
     }
 
@@ -60,7 +61,7 @@ class LouageAdminController extends Controller
             try {
                 $stmt = $this->db->prepare("DELETE FROM $table WHERE id = :id");
                 $stmt->execute(['id' => $this->intFromPost()]);
-                $stmt->rowCount() ? $this->flash('success', $ok) : $this->flash('danger', 'Item not found.');
+                $stmt->rowCount() ? $this->flash('success', $ok) : $this->flash('danger', 'Élément introuvable.');
             } catch (PDOException $e) {
                 $this->flash('danger', $bloque);
             }
@@ -114,29 +115,29 @@ class LouageAdminController extends Controller
                 $erreurs[] = 'Session expirée, veuillez réessayer.';
             }
             if (!preg_match('/^[0-9A-Z ]{4,20}$/', $form['registration'])) {
-                $erreurs[] = 'Registration number: 4 to 20 letters, digits or spaces (e.g. 123 TU 4567).';
+                $erreurs[] = 'Immatriculation : 4 à 20 lettres, chiffres ou espaces (ex. 123 TU 4567).';
             } else {
                 $stmt = $this->db->prepare('SELECT COUNT(*) FROM louage_vehicules WHERE immatriculation = :i AND id <> :id');
                 $stmt->execute(['i' => $form['registration'], 'id' => $form['id']]);
                 if ((int) $stmt->fetchColumn() > 0) {
-                    $erreurs[] = 'This registration number already exists.';
+                    $erreurs[] = 'Cette immatriculation existe déjà.';
                 }
             }
             if ($form['model'] === '' || mb_strlen($form['model']) > 60) {
-                $erreurs[] = 'Vehicle model is required (60 characters max).';
+                $erreurs[] = 'Le modèle du véhicule est obligatoire (60 caractères au maximum).';
             }
             if (!ctype_digit($form['capacity']) || (int) $form['capacity'] < 1 || (int) $form['capacity'] > 20) {
-                $erreurs[] = 'Capacity: 1 to 20 seats.';
+                $erreurs[] = 'Capacité : 1 à 20 places.';
             }
             if ($form['driver'] !== '') {
                 $stmt = $this->db->prepare('SELECT COUNT(*) FROM louage_chauffeurs WHERE id = :id');
                 $stmt->execute(['id' => (int) $form['driver']]);
                 if ((int) $stmt->fetchColumn() === 0) {
-                    $erreurs[] = 'Unknown driver.';
+                    $erreurs[] = 'Chauffeur inconnu.';
                 }
             }
             if (!in_array($form['status'], self::STATUTS_VEHICULE, true)) {
-                $erreurs[] = 'Please choose a status.';
+                $erreurs[] = 'Choisissez un statut.';
             }
 
             if (!$erreurs) {
@@ -153,11 +154,11 @@ class LouageAdminController extends Controller
                 if ($v->getId()) {
                     $this->db->prepare('UPDATE louage_vehicules SET immatriculation = :i, modele = :m, capacite = :c, chauffeur_id = :ch, statut = :s WHERE id = :id')
                         ->execute($params + ['id' => $v->getId()]);
-                    $this->flash('success', 'Louage ' . $v->getImmatriculation() . ' updated.');
+                    $this->flash('success', 'Louage ' . $v->getImmatriculation() . ' modifié.');
                 } else {
                     $this->db->prepare('INSERT INTO louage_vehicules (immatriculation, modele, capacite, chauffeur_id, statut) VALUES (:i, :m, :c, :ch, :s)')
                         ->execute($params);
-                    $this->flash('success', 'Louage ' . $v->getImmatriculation() . ' added.');
+                    $this->flash('success', 'Louage ' . $v->getImmatriculation() . ' ajouté.');
                 }
                 self::redirect('admin-louage-vehicules');
             }
@@ -171,7 +172,7 @@ class LouageAdminController extends Controller
             }
         }
 
-        $this->afficher('admin-louage-vehicules', 'Manage Louages', 'admin_louage_vehicules', [
+        $this->afficher('admin-louage-vehicules', 'Gérer les louages', 'admin_louage_vehicules', [
             'form' => $form, 'erreurs' => $erreurs, 'vehicules' => $this->getLouageVehicules(),
             'chauffeurs' => $this->db->query('SELECT id, nom FROM louage_chauffeurs ORDER BY nom')->fetchAll(),
             'statuts' => self::STATUTS_VEHICULE,
@@ -180,7 +181,7 @@ class LouageAdminController extends Controller
 
     public function vehiculeDeleteAction(): void
     {
-        $this->supprimer('louage_vehicules', 'admin-louage-vehicules', 'Louage deleted.', 'This louage cannot be deleted.');
+        $this->supprimer('louage_vehicules', 'admin-louage-vehicules', 'Louage supprimé.', 'Ce louage ne peut pas être supprimé.');
     }
 
     // =====================================
@@ -205,24 +206,24 @@ class LouageAdminController extends Controller
                 $erreurs[] = 'Session expirée, veuillez réessayer.';
             }
             if (!self::louageNomValide($form['name'])) {
-                $erreurs[] = 'Full name: 2 to 80 letters.';
+                $erreurs[] = 'Nom complet : 2 à 80 lettres.';
             }
             if ($form['phone'] !== '' && !self::louageTelephoneValide($form['phone'])) {
-                $erreurs[] = 'Phone: 8 to 15 digits.';
+                $erreurs[] = 'Téléphone : 8 à 15 chiffres.';
             }
             if ($form['license'] !== '') {
                 if (!preg_match('/^[0-9A-Z-]{4,30}$/', $form['license'])) {
-                    $erreurs[] = 'Driving license number: 4 to 30 letters, digits or dashes.';
+                    $erreurs[] = 'Numéro du permis : 4 à 30 lettres, chiffres ou tirets.';
                 } else {
                     $stmt = $this->db->prepare('SELECT COUNT(*) FROM louage_chauffeurs WHERE permis = :p AND id <> :id');
                     $stmt->execute(['p' => $form['license'], 'id' => $form['id']]);
                     if ((int) $stmt->fetchColumn() > 0) {
-                        $erreurs[] = 'This driving license number already exists.';
+                        $erreurs[] = 'Ce numéro de permis existe déjà.';
                     }
                 }
             }
             if (!in_array($form['status'], self::STATUTS_CHAUFFEUR, true)) {
-                $erreurs[] = 'Please choose a status.';
+                $erreurs[] = 'Choisissez un statut.';
             }
 
             if (!$erreurs) {
@@ -237,10 +238,10 @@ class LouageAdminController extends Controller
                 if ($c->getId()) {
                     $this->db->prepare('UPDATE louage_chauffeurs SET nom = :n, telephone = :t, permis = :p, statut = :s WHERE id = :id')
                         ->execute($params + ['id' => $c->getId()]);
-                    $this->flash('success', 'Driver ' . $c->getNom() . ' updated.');
+                    $this->flash('success', 'Chauffeur ' . $c->getNom() . ' modifié.');
                 } else {
                     $this->db->prepare('INSERT INTO louage_chauffeurs (nom, telephone, permis, statut) VALUES (:n, :t, :p, :s)')->execute($params);
-                    $this->flash('success', 'Driver ' . $c->getNom() . ' added.');
+                    $this->flash('success', 'Chauffeur ' . $c->getNom() . ' ajouté.');
                 }
                 self::redirect('admin-louage-chauffeurs');
             }
@@ -254,7 +255,7 @@ class LouageAdminController extends Controller
             }
         }
 
-        $this->afficher('admin-louage-chauffeurs', 'Manage Drivers', 'admin_louage_chauffeurs', [
+        $this->afficher('admin-louage-chauffeurs', 'Gérer les chauffeurs', 'admin_louage_chauffeurs', [
             'form' => $form, 'erreurs' => $erreurs, 'statuts' => self::STATUTS_CHAUFFEUR,
             'chauffeurs' => array_map([LouageChauffeurModel::class, 'fromArray'],
                 $this->db->query('SELECT * FROM louage_chauffeurs ORDER BY nom')->fetchAll()),
@@ -264,7 +265,7 @@ class LouageAdminController extends Controller
     /** Ses louages restent, sans chauffeur (ON DELETE SET NULL) */
     public function chauffeurDeleteAction(): void
     {
-        $this->supprimer('louage_chauffeurs', 'admin-louage-chauffeurs', 'Driver deleted.', 'This driver cannot be deleted.');
+        $this->supprimer('louage_chauffeurs', 'admin-louage-chauffeurs', 'Chauffeur supprimé.', 'Ce chauffeur ne peut pas être supprimé.');
     }
 
     // =====================================
@@ -290,25 +291,25 @@ class LouageAdminController extends Controller
                 $erreurs[] = 'Session expirée, veuillez réessayer.';
             }
             if ($form['name'] === '' || mb_strlen($form['name']) > 80) {
-                $erreurs[] = 'Station name is required (80 characters max).';
+                $erreurs[] = 'Le nom de la station est obligatoire (80 caractères au maximum).';
             }
             if (!self::louageNomValide($form['city']) || mb_strlen($form['city']) > 60) {
-                $erreurs[] = 'City: letters only (60 characters max).';
+                $erreurs[] = 'Ville : lettres uniquement (60 caractères au maximum).';
             }
             if (mb_strlen($form['address']) > 150) {
-                $erreurs[] = 'Address: 150 characters max.';
+                $erreurs[] = 'Adresse : 150 caractères au maximum.';
             }
             if ($form['latitude'] !== '' && (!is_numeric($form['latitude']) || abs((float) $form['latitude']) > 90)) {
-                $erreurs[] = 'Latitude must be a number between -90 and 90.';
+                $erreurs[] = 'La latitude doit être un nombre entre -90 et 90.';
             }
             if ($form['longitude'] !== '' && (!is_numeric($form['longitude']) || abs((float) $form['longitude']) > 180)) {
-                $erreurs[] = 'Longitude must be a number between -180 and 180.';
+                $erreurs[] = 'La longitude doit être un nombre entre -180 et 180.';
             }
             if (!$erreurs) {
                 $stmt = $this->db->prepare('SELECT COUNT(*) FROM louage_stations WHERE nom = :n AND ville = :v AND id <> :id');
                 $stmt->execute(['n' => $form['name'], 'v' => $form['city'], 'id' => $form['id']]);
                 if ((int) $stmt->fetchColumn() > 0) {
-                    $erreurs[] = 'This station already exists in this city.';
+                    $erreurs[] = 'Cette station existe déjà dans cette ville.';
                 }
             }
 
@@ -325,10 +326,10 @@ class LouageAdminController extends Controller
                 if ($s->getId()) {
                     $this->db->prepare('UPDATE louage_stations SET nom = :n, ville = :v, adresse = :a, latitude = :la, longitude = :lo WHERE id = :id')
                         ->execute($params + ['id' => $s->getId()]);
-                    $this->flash('success', 'Station updated.');
+                    $this->flash('success', 'Station modifiée.');
                 } else {
                     $this->db->prepare('INSERT INTO louage_stations (nom, ville, adresse, latitude, longitude) VALUES (:n, :v, :a, :la, :lo)')->execute($params);
-                    $this->flash('success', 'Station added.');
+                    $this->flash('success', 'Station ajoutée.');
                 }
                 self::redirect('admin-louage-stations');
             }
@@ -342,14 +343,14 @@ class LouageAdminController extends Controller
             }
         }
 
-        $this->afficher('admin-louage-stations', 'Manage Stations', 'admin_louage_stations', [
+        $this->afficher('admin-louage-stations', 'Gérer les stations', 'admin_louage_stations', [
             'form' => $form, 'erreurs' => $erreurs, 'stations' => $this->getLouageStations(),
         ]);
     }
 
     public function stationDeleteAction(): void
     {
-        $this->supprimer('louage_stations', 'admin-louage-stations', 'Station deleted.', 'This station is used by a route and cannot be deleted.');
+        $this->supprimer('louage_stations', 'admin-louage-stations', 'Station supprimée.', 'Cette station est utilisée par un trajet : elle ne peut pas être supprimée.');
     }
 
     // =====================================
@@ -369,14 +370,14 @@ class LouageAdminController extends Controller
                 $erreurs[] = 'Session expirée, veuillez réessayer.';
             }
             if (!in_array($form['departure'], $ids, true) || !in_array($form['arrival'], $ids, true)) {
-                $erreurs[] = 'Please choose the departure and arrival stations.';
+                $erreurs[] = 'Choisissez les stations de départ et d\'arrivée.';
             } elseif ($form['departure'] === $form['arrival']) {
-                $erreurs[] = 'The arrival station must be different from the departure station.';
+                $erreurs[] = 'La station d\'arrivée doit être différente de la station de départ.';
             } else {
                 $stmt = $this->db->prepare('SELECT COUNT(*) FROM louage_routes WHERE station_depart_id = :d AND station_arrivee_id = :a AND id <> :id');
                 $stmt->execute(['d' => $form['departure'], 'a' => $form['arrival'], 'id' => $form['id']]);
                 if ((int) $stmt->fetchColumn() > 0) {
-                    $erreurs[] = 'This route already exists.';
+                    $erreurs[] = 'Ce trajet existe déjà.';
                 }
             }
 
@@ -389,10 +390,10 @@ class LouageAdminController extends Controller
                 if ($r->getId()) {
                     $this->db->prepare('UPDATE louage_routes SET station_depart_id = :d, station_arrivee_id = :a WHERE id = :id')
                         ->execute($params + ['id' => $r->getId()]);
-                    $this->flash('success', 'Route updated.');
+                    $this->flash('success', 'Trajet modifié.');
                 } else {
                     $this->db->prepare('INSERT INTO louage_routes (station_depart_id, station_arrivee_id) VALUES (:d, :a)')->execute($params);
-                    $this->flash('success', 'Route added. You can now set its price.');
+                    $this->flash('success', 'Trajet ajouté. Vous pouvez maintenant fixer son prix.');
                 }
                 self::redirect('admin-louage-trajets');
             }
@@ -405,14 +406,14 @@ class LouageAdminController extends Controller
             }
         }
 
-        $this->afficher('admin-louage-trajets', 'Manage Routes', 'admin_louage_trajets', [
+        $this->afficher('admin-louage-trajets', 'Gérer les trajets', 'admin_louage_trajets', [
             'form' => $form, 'erreurs' => $erreurs, 'routes' => $this->getLouageRoutes(), 'stations' => $this->getLouageStations(),
         ]);
     }
 
     public function routeDeleteAction(): void
     {
-        $this->supprimer('louage_routes', 'admin-louage-trajets', 'Route deleted.', 'This route has schedules and cannot be deleted.');
+        $this->supprimer('louage_routes', 'admin-louage-trajets', 'Trajet supprimé.', 'Ce trajet a des horaires : il ne peut pas être supprimé.');
     }
 
     // =====================================
@@ -437,21 +438,21 @@ class LouageAdminController extends Controller
                 $erreurs[] = 'Session expirée, veuillez réessayer.';
             }
             if (!in_array($form['route'], array_map(fn($r) => $r->getId(), $this->getLouageRoutes()), true)) {
-                $erreurs[] = 'Please choose a route.';
+                $erreurs[] = 'Choisissez un trajet.';
             }
             if ($form['louage'] !== '' && !in_array((int) $form['louage'], array_map(fn($v) => $v->getId(), $this->getLouageVehicules()), true)) {
-                $erreurs[] = 'Unknown louage.';
+                $erreurs[] = 'Louage inconnu.';
             }
             if (!self::dateTimeValide($form['departure_time'])) {
-                $erreurs[] = 'Please enter the departure time.';
+                $erreurs[] = 'Saisissez l\'heure de départ.';
             } elseif ($form['id'] === 0 && strtotime($form['departure_time']) < time()) {
-                $erreurs[] = 'The departure time must be in the future.';
+                $erreurs[] = 'L\'heure de départ doit être dans le futur.';
             }
             if ($form['arrival_time'] !== '') {
                 if (!self::dateTimeValide($form['arrival_time'])) {
-                    $erreurs[] = 'Estimated arrival is not a valid date.';
+                    $erreurs[] = 'L\'arrivée estimée n\'est pas une date valide.';
                 } elseif (self::dateTimeValide($form['departure_time']) && strtotime($form['arrival_time']) <= strtotime($form['departure_time'])) {
-                    $erreurs[] = 'Estimated arrival must be after the departure time.';
+                    $erreurs[] = 'L\'arrivée estimée doit être après l\'heure de départ.';
                 }
             }
 
@@ -467,10 +468,10 @@ class LouageAdminController extends Controller
                 if ($h->getId()) {
                     $this->db->prepare('UPDATE louage_horaires SET route_id = :r, vehicule_id = :v, depart_at = :d, arrivee_at = :a WHERE id = :id')
                         ->execute($params + ['id' => $h->getId()]);
-                    $this->flash('success', 'Schedule updated.');
+                    $this->flash('success', 'Horaire modifié.');
                 } else {
                     $this->db->prepare('INSERT INTO louage_horaires (route_id, vehicule_id, depart_at, arrivee_at) VALUES (:r, :v, :d, :a)')->execute($params);
-                    $this->flash('success', 'Schedule saved.');
+                    $this->flash('success', 'Horaire enregistré.');
                 }
                 self::redirect('admin-louage-horaires');
             }
@@ -482,7 +483,7 @@ class LouageAdminController extends Controller
             }
         }
 
-        $this->afficher('admin-louage-horaires', 'Manage Schedules', 'admin_louage_horaires', [
+        $this->afficher('admin-louage-horaires', 'Gérer les horaires', 'admin_louage_horaires', [
             'form' => $form, 'erreurs' => $erreurs,
             'horaires' => array_map([LouageHoraireModel::class, 'fromArray'],
                 $this->db->query(self::sqlLouageHoraires() . ' ORDER BY h.depart_at DESC')->fetchAll()),
@@ -493,7 +494,7 @@ class LouageAdminController extends Controller
     /** Les réservations de ce départ sont supprimées avec lui (ON DELETE CASCADE) */
     public function horaireDeleteAction(): void
     {
-        $this->supprimer('louage_horaires', 'admin-louage-horaires', 'Schedule deleted.', 'This schedule cannot be deleted.');
+        $this->supprimer('louage_horaires', 'admin-louage-horaires', 'Horaire supprimé.', 'Cet horaire ne peut pas être supprimé.');
     }
 
     // =====================================
@@ -503,7 +504,7 @@ class LouageAdminController extends Controller
     public function reservationsAction(): void
     {
         $this->requireSuperAdmin();
-        $this->afficher('admin-louage-reservations', 'Manage Reservations', 'admin_louage_reservations', [
+        $this->afficher('admin-louage-reservations', 'Gérer les réservations', 'admin_louage_reservations', [
             'reservations' => array_map([LouageReservationModel::class, 'fromArray'],
                 $this->db->query(self::sqlLouageReservations() . ' ORDER BY h.depart_at DESC, res.id DESC')->fetchAll()),
         ]);
@@ -523,9 +524,14 @@ class LouageAdminController extends Controller
             if ($stmt) {
                 $stmt->execute(['id' => $this->intFromPost()]);
             }
-            $stmt && $stmt->rowCount()
-                ? $this->flash('success', 'Reservation ' . strtolower($statut) . '.')
-                : $this->flash('danger', 'Nothing to change.');
+            if ($stmt && $stmt->rowCount()) {
+                // Réservation confirmée : le billet (PDF + QR code) est créé et envoyé au client
+                $this->flash('success', $statut === 'Confirmed'
+                    ? 'Réservation confirmée. ' . $this->emettreBillet($this->intFromPost())
+                    : 'Réservation annulée.');
+            } else {
+                $this->flash('danger', 'Aucune modification.');
+            }
         }
         self::redirect('admin-louage-reservations');
     }
@@ -552,20 +558,20 @@ class LouageAdminController extends Controller
                 $erreurs[] = 'Session expirée, veuillez réessayer.';
             }
             if (!in_array($form['route'], array_map(fn($r) => $r->getId(), $routes), true)) {
-                $erreurs[] = 'Please choose a route.';
+                $erreurs[] = 'Choisissez un trajet.';
             }
             if (!is_numeric($form['price']) || (float) $form['price'] < 0 || (float) $form['price'] > 1000) {
-                $erreurs[] = 'Price: a number between 0 and 1000 TND.';
+                $erreurs[] = 'Prix : un nombre entre 0 et 1000 TND.';
             }
             if (!$erreurs) {
                 $this->db->prepare('UPDATE louage_routes SET prix = :p WHERE id = :id')
                     ->execute(['p' => round((float) $form['price'], 3), 'id' => $form['route']]);
-                $this->flash('success', 'Price saved.');
+                $this->flash('success', 'Prix enregistré.');
                 self::redirect('admin-louage-prix');
             }
         }
 
-        $this->afficher('admin-louage-prix', 'Manage Prices', 'admin_louage_prix', [
+        $this->afficher('admin-louage-prix', 'Gérer les prix', 'admin_louage_prix', [
             'form' => $form, 'erreurs' => $erreurs, 'routes' => $routes,
             'avecPrix' => array_filter($routes, fn($r) => $r->getPrix() !== null),
         ]);
@@ -577,7 +583,7 @@ class LouageAdminController extends Controller
         $this->requireSuperAdmin();
         if ($this->isPost() && $this->csrfOk()) {
             $this->db->prepare('UPDATE louage_routes SET prix = NULL WHERE id = :id')->execute(['id' => $this->intFromPost()]);
-            $this->flash('success', 'Price deleted.');
+            $this->flash('success', 'Prix supprimé.');
         }
         self::redirect('admin-louage-prix');
     }
@@ -593,7 +599,7 @@ class LouageAdminController extends Controller
         $texte = $_SESSION['louage_notif_texte'] ?? '';
         unset($_SESSION['louage_notif_erreurs'], $_SESSION['louage_notif_texte']);
 
-        $this->afficher('admin-louage-reclamations', 'Manage Complaints', 'admin_louage_reclamations', [
+        $this->afficher('admin-louage-reclamations', 'Gérer les réclamations', 'admin_louage_reclamations', [
             'erreurs' => $erreurs, 'texte' => $texte,
             'reclamations' => array_map([LouageReclamationModel::class, 'fromArray'],
                 $this->db->query("SELECT * FROM louage_reclamations ORDER BY statut = 'Resolved', created_at DESC")->fetchAll()),
@@ -606,7 +612,7 @@ class LouageAdminController extends Controller
         if ($this->isPost() && $this->csrfOk()) {
             $stmt = $this->db->prepare("UPDATE louage_reclamations SET statut = 'Resolved' WHERE id = :id AND statut = 'Open'");
             $stmt->execute(['id' => $this->intFromPost()]);
-            $stmt->rowCount() ? $this->flash('success', 'Complaint marked as resolved.') : $this->flash('danger', 'Nothing to change.');
+            $stmt->rowCount() ? $this->flash('success', 'Réclamation marquée comme résolue.') : $this->flash('danger', 'Aucune modification.');
         }
         self::redirect('admin-louage-reclamations');
     }
@@ -617,13 +623,90 @@ class LouageAdminController extends Controller
         if ($this->isPost() && $this->csrfOk()) {
             $texte = trim((string) ($_POST['message'] ?? ''));
             if (mb_strlen($texte) < 5 || mb_strlen($texte) > 1000) {
-                $_SESSION['louage_notif_erreurs'] = ['Notification message: 5 to 1000 characters.'];
+                $_SESSION['louage_notif_erreurs'] = ['Message de la notification : 5 à 1000 caractères.'];
                 $_SESSION['louage_notif_texte'] = $texte;
             } else {
                 $this->db->prepare('INSERT INTO louage_notifications (message) VALUES (:m)')->execute(['m' => $texte]);
-                $this->flash('success', 'Notification sent.');
+                $this->flash('success', 'Notification envoyée.');
             }
         }
         self::redirect('admin-louage-reclamations');
+    }
+
+    // ------------------------------------------------------------------
+    // Billets électroniques : création + e-mail, téléchargement, contrôle du QR code
+    // ------------------------------------------------------------------
+
+    /** Crée le billet d'une réservation confirmée et l'envoie au client. Renvoie le message à afficher. */
+    private function emettreBillet(int $reservationId): string
+    {
+        try {
+            $billet = LouageBilletService::pourReservation($reservationId);
+            return $billet ? LouageBilletService::envoyerParEmail($billet) : 'Le billet existe seulement pour une réservation confirmée.';
+        } catch (PDOException $e) {
+            if (LouageBilletService::tableAbsente($e)) {
+                return LouageBilletService::TABLE_ABSENTE;
+            }
+            throw $e;
+        }
+    }
+
+    // index.php?page=admin-louage-billet&id=...  (PDF du billet)
+    public function billetAction(): void
+    {
+        $this->requireSuperAdmin();
+        try {
+            $billet = LouageBilletService::pourReservation($this->intFromQuery());
+        } catch (PDOException $e) {
+            if (!LouageBilletService::tableAbsente($e)) {
+                throw $e;
+            }
+            $billet = null;
+            $this->flash('danger', LouageBilletService::TABLE_ABSENTE);
+            self::redirect('admin-louage-reservations');
+        }
+        if ($billet === null) {
+            $this->flash('danger', 'Le billet existe seulement pour une réservation confirmée.');
+            self::redirect('admin-louage-reservations');
+        }
+        LouageBilletService::telecharger($billet);
+    }
+
+    // index.php?page=admin-louage-billet-email  (POST : renvoyer le billet au client)
+    public function billetEmailAction(): void
+    {
+        $this->requireSuperAdmin();
+        if ($this->isPost() && $this->csrfOk()) {
+            $this->flash('info', $this->emettreBillet($this->intFromPost()));
+        }
+        self::redirect('admin-louage-reservations');
+    }
+
+    // index.php?page=admin-louage-controle  (GET : page de contrôle, POST : vérifier un code)
+    public function controleAction(): void
+    {
+        $this->requireSuperAdmin();
+        if ($this->isPost()) {
+            $code = is_string($_POST['code'] ?? null) ? $_POST['code'] : '';
+            try {
+                $resultat = $this->csrfOk()
+                    ? LouageBilletService::valider($code)
+                    : ['ok' => false, 'message' => 'Session expirée, veuillez réessayer.', 'billet' => null];
+            } catch (PDOException $e) {
+                if (!LouageBilletService::tableAbsente($e)) {
+                    throw $e;
+                }
+                $resultat = ['ok' => false, 'message' => LouageBilletService::TABLE_ABSENTE, 'billet' => null];
+            }
+            $_SESSION['louage_controle'] = $resultat;
+            self::redirect('admin-louage-controle');
+        }
+        $resultat = $_SESSION['louage_controle'] ?? null;
+        unset($_SESSION['louage_controle']);
+
+        $this->afficher('admin-louage-controle', 'Contrôle des billets', 'admin_louage_controle', [
+            'resultat' => $resultat,
+            'extraJs'  => ['assets/js/vendor/jsQR.js', 'assets/js/louage-controle.js'],
+        ]);
     }
 }

@@ -1,7 +1,7 @@
 <?php
 /**
  * Vue : formulaire de demande de STOP (frontoffice).
- * Variables : $trajet (TrajetModel), $stations (StationModel[]), $errors, $old, $minDate, $maxDate, $csrfToken
+ * Variables : $trajet (TrajetModel), $stations (StationModel[], vide si le trajet n'a pas de station), $errors, $old, $minDate, $maxDate, $csrfToken
  * Aucun contrôle HTML5 : contrôle de saisie en JS (trajet-validation.js) + PHP.
  */
 ?>
@@ -30,6 +30,14 @@
                   data-min-date="<?= e($minDate) ?>" data-max-date="<?= e($maxDate) ?>">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
 
+                <?php if (empty($stations)): ?>
+                    <!-- Trajet sans station : le voyageur indique où il attend le bus -->
+                    <div class="auth-field">
+                        <label for="ds-lieu">Lieu où vous attendez le bus <small>(ce trajet n'a pas encore de station)</small></label>
+                        <input type="text" id="ds-lieu" name="lieu" placeholder="Ex : devant la pharmacie, avenue Habib Bourguiba"
+                               value="<?= e($old['lieu'] ?? '') ?>">
+                    </div>
+                <?php else: ?>
                 <div class="auth-field">
                     <label for="ds-station">Station où le bus doit s'arrêter</label>
                     <select id="ds-station" name="station_id">
@@ -41,6 +49,7 @@
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <?php endif; ?>
 
                 <div class="auth-row">
                     <div class="auth-field">

@@ -32,7 +32,7 @@ class TrainVoyageurController extends Controller
     {
         AuthController::requireAuth();
         $this->page  = 'train-disponibles';
-        $this->title = 'Trains disponibles | Smart City';
+        $this->title = 'Trains disponibles | Urbix';
 
         $recherche = [
             'depart'  => (string) ($_GET['depart'] ?? ''),
@@ -69,7 +69,7 @@ class TrainVoyageurController extends Controller
     {
         AuthController::requireAuth();
         $this->page  = 'train-suivi';
-        $this->title = 'Suivi des trains | Smart City';
+        $this->title = 'Suivi des trains | Urbix';
 
         $numero = (string) ($_GET['numero_train'] ?? '');
         $suivi = null;
@@ -126,7 +126,7 @@ class TrainVoyageurController extends Controller
     {
         AuthController::requireAuth();
         $this->page  = 'train-horaires';
-        $this->title = 'Horaires des trains | Smart City';
+        $this->title = 'Horaires des trains | Urbix';
 
         $recherche = [
             'ligne'   => (int) ($_GET['ligne'] ?? 0),
@@ -170,7 +170,7 @@ class TrainVoyageurController extends Controller
     {
         AuthController::requireAuth();
         $this->page  = 'train-alertes';
-        $this->title = 'Alertes et perturbations | Smart City';
+        $this->title = 'Alertes et perturbations | Urbix';
 
         $filtres = [
             'type_alerte'  => (string) ($_GET['type_alerte'] ?? ''),
@@ -200,6 +200,46 @@ class TrainVoyageurController extends Controller
             'alertes' => array_map([TrainAlerteModel::class, 'fromArray'], $stmt->fetchAll()),
             'lignes'  => $this->getTrainLignes(),
             'trains'  => $this->getTrains(),
+        ]);
+    }
+
+    // index.php?page=train-reseau  (lignes et trains de chaque ligne)
+    public function reseauAction(): void
+    {
+        AuthController::requireAuth();
+        $this->page  = 'train-reseau';
+        $this->title = 'Réseau : lignes et trains | Urbix';
+
+        $choix  = isset($_GET['ligne']) && is_string($_GET['ligne']) && ctype_digit($_GET['ligne']) ? (int) $_GET['ligne'] : 0;
+        $toutes = $this->getTrainLignes();
+        $lignes = array_values(array_filter($toutes, fn($l) => !$choix || $l->getId() === $choix));
+
+        $this->render('train_reseau', [
+            'toutes' => $toutes, 'lignes' => $lignes, 'choix' => $choix, 'trains' => $this->getTrains(),
+        ]);
+    }
+
+    // index.php?page=train-carte  (carte des lignes, des trains en mouvement et de votre position)
+    public function carteAction(): void
+    {
+        AuthController::requireAuth();
+        $this->page  = 'train-carte';
+        $this->title = 'Carte des trains | Urbix';
+
+        $lignes = [];
+        foreach ($this->getTrainLignes() as $l) {
+            $lignes[$l->getId()] = ['nom' => $l->getNom(), 'stations' => $l->getItineraire(), 'etat' => $l->getEtat()];
+        }
+        $trains = array_map(fn($t) => [
+            'numero' => $t->getNumero(), 'ligne' => $t->getLigneId(),
+            'station' => $t->getStationDebut(), 'etat' => $t->getEtat(),
+        ], $this->getTrains());
+
+        $this->render('train_carte', [
+            'lignes'   => $lignes,
+            'trains'   => $trains,
+            'extraCss' => ['assets/js/vendor/leaflet/leaflet.css'],
+            'extraJs'  => ['assets/js/vendor/leaflet/leaflet.js', 'assets/js/train-carte.js'],
         ]);
     }
 }

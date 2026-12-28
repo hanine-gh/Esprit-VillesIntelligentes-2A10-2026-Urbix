@@ -87,6 +87,6 @@ class LouageHoraireModel extends Model
     /** Libellé du trajet, ex. « Tunis to Sousse » */
     public function getTrajet(): string
     {
-        return $this->departVille . ' to ' . $this->arriveeVille;
+        return $this->departVille . ' → ' . $this->arriveeVille;
     }
 }

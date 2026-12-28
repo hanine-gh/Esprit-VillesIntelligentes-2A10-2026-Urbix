@@ -18,7 +18,7 @@ class TrainAlerteController extends Controller
     public const ETATS = ['Active', 'Résolue'];
 
     protected string $page  = 'admin-train-alertes';
-    protected string $title = 'Alertes train | Backoffice Smart City';
+    protected string $title = 'Alertes train | Backoffice Urbix';
 
     private PDO $db;
 
@@ -46,8 +46,15 @@ class TrainAlerteController extends Controller
         if ($f['station'] !== '' && !in_array($f['station'], self::trainStations(), true)) {
             $e['station'] = 'Station inconnue.';
         }
-        if ($f['duree_retard'] !== '' && (!ctype_digit($f['duree_retard']) || (int) $f['duree_retard'] > 1440)) {
-            $e['duree_retard'] = 'La durée du retard doit être un nombre de minutes entre 0 et 1440.';
+        foreach (['numero_train' => 'Le numéro du train', 'station' => 'La station', 'heure_alerte' => "L'heure", 'description' => 'La description'] as $champ => $nom) {
+            if ($f[$champ] === '' && !isset($e[$champ])) {
+                $e[$champ] = $nom . ' est obligatoire.';
+            }
+        }
+        if ($f['type_alerte'] === 'Retard' && $f['duree_retard'] === '') {
+            $e['duree_retard'] = 'Indiquez la durée du retard.';
+        } elseif ($f['duree_retard'] !== '' && (!ctype_digit($f['duree_retard']) || (int) $f['duree_retard'] < 1 || (int) $f['duree_retard'] > 1440)) {
+            $e['duree_retard'] = 'La durée du retard doit être entre 1 et 1440 minutes.';
         }
         if (!self::trainIsDate($f['date_alerte'])) {
             $e['date_alerte'] = "Saisissez la date de l'alerte.";

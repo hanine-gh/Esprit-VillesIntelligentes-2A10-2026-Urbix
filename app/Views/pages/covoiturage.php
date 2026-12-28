@@ -58,7 +58,7 @@ $erreurChamp = function (string $champ) use ($erreurs): string {
             <div class="recherche-options">
                 <div class="champ <?= isset($erreurs['date']) ? 'has-error' : '' ?>">
                     <label for="date"><i class="far fa-calendar-alt" aria-hidden="true"></i> Date</label>
-                    <input type="date" id="date" name="date" min="<?= $aujourdhui ?>" value="<?= e($criteres['date']) ?>">
+                    <input type="date" id="date" name="date" value="<?= e($criteres['date']) ?>" data-v-date data-v-msg="Date invalide.">
                     <div class="raccourcis">
                         <button type="button" data-date="<?= $aujourdhui ?>">Aujourd'hui</button>
                         <button type="button" data-date="<?= $demain ?>">Demain</button>

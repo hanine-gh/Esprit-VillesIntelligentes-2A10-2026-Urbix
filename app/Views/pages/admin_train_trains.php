@@ -1,7 +1,7 @@
 <?php
 /**
  * Vue : gestion des trains (backoffice, template Mazer).
- * Variables : $form, $erreurs, $flash, $trains, $lignes, $etats, $stations, $csrfToken
+ * Variables : $filtre (recherche q + ligne), $form, $erreurs, $flash, $trains, $lignes, $etats, $stations, $csrfToken
  * Aucun contrôle HTML5 : JS (modules-validation.js) + PHP.
  */
 $edition = $form['id'] > 0;
@@ -25,7 +25,8 @@ $edition = $form['id'] > 0;
                         <div class="col-md-4 mb-3">
                             <label for="tr-numero" class="form-label">Numéro du train</label>
                             <input type="text" id="tr-numero" name="numero" class="form-control" value="<?= e($form['numero']) ?>"
-                                   data-v-required="Le numéro est obligatoire." data-v-pattern="^[A-Za-z0-9-]{1,10}$" data-v-msg="1 à 10 lettres, chiffres ou tirets.">
+                                   placeholder="Exemple : 102" inputmode="numeric"
+                                   data-v-required="Le numéro est obligatoire." data-v-pattern="^(?!000)[0-9]{3}$" data-v-msg="3 chiffres, de 001 à 999.">
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="tr-depart" class="form-label">Station de début</label>
@@ -38,7 +39,7 @@ $edition = $form['id'] > 0;
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="tr-capacite" class="form-label">Capacité totale</label>
-                            <input type="number" id="tr-capacite" name="capacite" class="form-control" value="<?= e($form['capacite']) ?>"
+                            <input type="text" inputmode="numeric" id="tr-capacite" name="capacite" class="form-control" value="<?= e($form['capacite']) ?>"
                                    data-v-required="La capacité est obligatoire." data-v-int="1,5000" data-v-msg="Entre 1 et 5000.">
                         </div>
                         <div class="col-md-6 mb-3">
@@ -69,10 +70,27 @@ $edition = $form['id'] > 0;
 
     <section class="section">
         <div class="card">
-            <div class="card-header"><h4 class="card-title">Liste des trains</h4></div>
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h4 class="card-title mb-0">Liste des trains <span class="badge bg-light-primary text-primary"><?= count($trains) ?></span></h4>
+                <!-- Recherche par numéro et filtre par ligne -->
+                <form method="get" action="<?= BASE_URL ?>index.php" class="d-flex flex-wrap gap-2">
+                    <input type="hidden" name="page" value="admin-train-trains">
+                    <input type="text" name="q" class="form-control" style="width:auto" placeholder="Numéro du train" value="<?= e($filtre['q']) ?>">
+                    <select name="f_ligne" class="form-select" style="width:auto" aria-label="Filtrer par ligne">
+                        <option value="0">Toutes les lignes</option>
+                        <?php foreach ($lignes as $l): ?>
+                            <option value="<?= (int) $l->getId() ?>" <?= $filtre['ligne'] === $l->getId() ? 'selected' : '' ?>><?= e($l->getNom()) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="btn btn-light-primary" title="Rechercher"><i class="bi bi-search"></i></button>
+                    <?php if ($filtre['q'] !== '' || $filtre['ligne']): ?>
+                        <a href="<?= BASE_URL ?>index.php?page=admin-train-trains" class="btn btn-light-secondary" title="Effacer"><i class="bi bi-x-lg"></i></a>
+                    <?php endif; ?>
+                </form>
+            </div>
             <div class="card-body">
                 <?php if (!$trains): ?>
-                    <p class="text-muted text-center my-4">Aucun train pour le moment.</p>
+                    <p class="text-muted text-center my-4"><?= ($filtre['q'] !== '' || $filtre['ligne']) ? 'Aucun train ne correspond à la recherche.' : 'Aucun train pour le moment.' ?></p>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="table table-hover mb-0 align-middle">

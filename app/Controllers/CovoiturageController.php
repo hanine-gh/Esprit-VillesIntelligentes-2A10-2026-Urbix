@@ -25,7 +25,7 @@ class CovoiturageController extends Controller
                             'Monastir', 'Mahdia', 'Sfax', 'Kairouan', 'Gabès', 'Djerba', 'Gafsa', 'Tozeur', 'Béja', 'Jendouba'];
 
     protected string $page      = 'covoiturage';
-    protected string $title     = 'Covoiturage | Smart City';
+    protected string $title     = 'Covoiturage | Urbix';
     protected string $bodyClass = 'no-sidebar is-preload';
 
     private PDO $db;
@@ -258,7 +258,7 @@ class CovoiturageController extends Controller
     {
         $userId = $this->requireUserId();
         $this->page  = 'covoiturage-reservations';
-        $this->title = 'Mes réservations covoiturage | Smart City';
+        $this->title = 'Mes réservations covoiturage | Urbix';
 
         $stmt = $this->db->prepare(
             'SELECT r.*, t.ville_depart, t.ville_arrivee, t.date_depart, t.heure_depart, t.point_rencontre,

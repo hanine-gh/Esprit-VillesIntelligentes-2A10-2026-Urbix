@@ -22,7 +22,7 @@ class MobiliteAdminController extends Controller
     public const FILTRES_LOCATION = ['tous' => 'Toutes les locations', 'reserve' => 'Réservées', 'encours' => 'En cours', 'termine' => 'Terminées / Annulées'];
 
     protected string $page  = 'admin-location';
-    protected string $title = 'Location | Backoffice Smart City';
+    protected string $title = 'Location | Backoffice Urbix';
 
     private PDO $db;
 

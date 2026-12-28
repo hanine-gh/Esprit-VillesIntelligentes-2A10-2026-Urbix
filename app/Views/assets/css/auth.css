@@ -485,3 +485,334 @@
 .demande-side .auth-btn-secondary { background: #dfe5f7; color: #3b53a8; }
 .demande-cancel { padding: 0.5em 1em; font-size: 0.95em; }
 .trajet-empty .auth-btn-primary { background: #5a73d6; color: #fff; margin-top: 1em; }
+
+/* Espace chauffeur : demandes de passagers */
+.driver-intro { color: #5b678f; margin-bottom: 1em; }
+.driver-filters { display: flex; flex-wrap: wrap; gap: 0.5em; margin-bottom: 1.5em; }
+.driver-filters .auth-btn { padding: 0.45em 1em; font-size: 0.9em; }
+.driver-filters .auth-btn-secondary { background: #dfe5f7; color: #3b53a8; }
+.driver-filters .auth-btn-primary { background: #5a73d6; color: #fff; }
+
+/* =====================================================================
+   Espace chauffeur : déclaration d'accident (Cas de mon bus)
+   ===================================================================== */
+.accident-card { border-top: 4px solid #d64545; margin-top: 2em; }
+.accident-head { display: flex; align-items: flex-start; gap: 1em; margin-bottom: 1.25em; }
+.accident-head .auth-title { text-align: left; margin-bottom: 0.25em; }
+.accident-icon {
+    flex: 0 0 auto;
+    width: 3.2em; height: 3.2em;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: #fdecec; color: #d64545; font-size: 1.3em;
+}
+.accident-lead { color: #5b678f; font-size: 0.92em; margin: 0; line-height: 1.5; }
+
+.gravite-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75em; }
+.gravite-choice { position: relative; cursor: pointer; margin: 0; }
+.gravite-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.auth-card .auth-field .gravite-choice span {
+    display: flex; align-items: center; justify-content: center; gap: 0.5em;
+    min-height: 3.4em; padding: 0.6em 0.75em;
+    border: 2px solid #dfe5f7; border-radius: 8px;
+    color: #5b678f; font-size: 0.85em; font-weight: 600; text-align: center; line-height: 1.3;
+    transition: all 0.15s ease;
+}
+.auth-card .auth-field .gravite-choice:hover span { border-color: #b8c4ec; }
+.auth-card .auth-field .gravite-leger input:checked + span { border-color: #2e9e5b; background: #e8f6ee; color: #1d6e3f; }
+.auth-card .auth-field .gravite-moyen input:checked + span { border-color: #e39b1c; background: #fdf3e2; color: #9a6207; }
+.auth-card .auth-field .gravite-grave input:checked + span { border-color: #d64545; background: #fdecec; color: #a12a2a; }
+
+.auth-card .auth-field .constat-drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35em;
+    padding: 1.6em 1em;
+    border: 2px dashed #c3cdf0; border-radius: 10px;
+    background: #f7f9ff; color: #5b678f;
+    cursor: pointer; text-align: center;
+    transition: all 0.15s ease;
+}
+.auth-card .auth-field .constat-drop i { font-size: 2em; color: #d64545; }
+.auth-card .auth-field .constat-drop small { color: #8d97bb; }
+.auth-card .auth-field .constat-drop:hover, .auth-card .auth-field .constat-drop.is-dragover { border-color: #5a73d6; background: #eef2ff; }
+.auth-card .auth-field .constat-drop.has-file { border-style: solid; border-color: #2e9e5b; background: #e8f6ee; color: #1d6e3f; }
+.constat-drop-text { font-weight: 700; word-break: break-all; }
+.constat-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+.auth-card .auth-field.has-error .constat-drop,
+.auth-card .auth-field.has-error .gravite-choice span { border-color: #d64545; }
+.auth-field.has-error input, .auth-field.has-error textarea { border-color: #d64545; }
+
+.accident-submit { background: #d64545 !important; color: #fff !important; }
+.accident-submit:hover { background: #b93636 !important; }
+
+.accident-list { display: grid; gap: 1em; }
+.accident-item {
+    display: flex; justify-content: space-between; gap: 1em; flex-wrap: wrap;
+    background: #fff; border: 2px solid #dfe5f7; border-left-width: 5px; border-radius: 8px;
+    padding: 1em 1.25em;
+}
+.gravite-border-leger { border-left-color: #2e9e5b; }
+.gravite-border-moyen { border-left-color: #e39b1c; }
+.gravite-border-grave { border-left-color: #d64545; }
+.accident-item-main { flex: 1 1 60%; }
+.accident-item-main strong { display: block; color: #3b53a8; }
+.accident-item-main small { display: block; color: #7c88b3; margin-top: 0.15em; }
+.accident-item-main p { margin: 0.6em 0 0; color: #5b678f; font-size: 0.92em; }
+.accident-item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.6em; }
+.acc-badge { padding: 0.25em 0.8em; border-radius: 999px; font-size: 0.8em; font-weight: 700; }
+.acc-badge-new { background: #fdecec; color: #a12a2a; }
+.acc-badge-progress { background: #fdf3e2; color: #9a6207; }
+.acc-badge-done { background: #e8f6ee; color: #1d6e3f; }
+.constat-link { color: #d64545; font-weight: 700; font-size: 0.9em; text-decoration: none; }
+.constat-link:hover { text-decoration: underline; }
+
+@media screen and (max-width: 736px) {
+    .gravite-choices { grid-template-columns: 1fr; }
+    .accident-item-side { align-items: flex-start; }
+}
+
+/* =====================================================================
+   Tickets en ligne : achat, vérification e-mail, paiement, ticket QR, contrôle
+   ===================================================================== */
+.auth-alert-test { background: #fff7e0; color: #8a5a00; border: 1px dashed #e8b84a; font-weight: 700; }
+.auth-badge-muted { background: #eceff7; color: #5b678f; }
+
+.ticket-card { border-top: 4px solid #5a73d6; }
+.ticket-steps {
+    display: flex; justify-content: center; gap: 0.5em; flex-wrap: wrap;
+    list-style: none; margin: 0 0 1.5em; padding: 0;
+}
+.ticket-steps li {
+    display: flex; align-items: center; gap: 0.45em;
+    padding: 0.35em 0.9em 0.35em 0.4em; border-radius: 999px;
+    background: #f1f4fc; color: #8d97bb; font-size: 0.85em; font-weight: 700;
+}
+.ticket-steps li span {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.8em; height: 1.8em; border-radius: 50%; background: #dfe5f7; color: #5b678f; font-size: 0.85em;
+}
+.ticket-steps li.active { background: #5a73d6; color: #fff; }
+.ticket-steps li.active span { background: #fff; color: #5a73d6; }
+.ticket-steps li.done { background: #e6f4ea; color: #137333; }
+.ticket-steps li.done span { background: #137333; color: #fff; }
+
+.ticket-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75em; margin-bottom: 1em; }
+.ticket-summary div { background: #f7f9ff; border: 2px solid #dfe5f7; border-radius: 8px; padding: 0.7em 0.9em; }
+.ticket-summary small { display: block; color: #8d97bb; font-size: 0.8em; }
+.ticket-summary strong { color: #3b53a8; }
+
+.ticket-price {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5em;
+    margin: 0.5em 0 1.25em; padding: 0.9em 1.1em;
+    background: linear-gradient(90deg, #eef2ff, #f7f9ff); border-radius: 10px; color: #5b678f;
+}
+.ticket-price strong { color: #3b53a8; font-size: 1.15em; }
+
+.ticket-otp-icon {
+    width: 4em; height: 4em; margin: 0 auto 0.75em; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: #eef2ff; color: #5a73d6; font-size: 1.6em;
+}
+.auth-card .auth-field input.otp-input {
+    text-align: center; font-size: 1.8em; letter-spacing: 0.5em; font-weight: 700; color: #3b53a8;
+}
+.ticket-otp-footer { display: flex; justify-content: space-between; gap: 1em; flex-wrap: wrap; margin-top: 1em; }
+.ticket-link-btn {
+    background: none !important; border: 0; box-shadow: none !important; padding: 0 !important; height: auto !important;
+    color: #5a73d6 !important; font-weight: 700; font-size: 0.9em; cursor: pointer; text-transform: none; letter-spacing: 0;
+}
+.ticket-link-btn:hover { text-decoration: underline; }
+.ticket-link-btn.danger { color: #b3261e !important; }
+
+.pay-layout { display: grid; grid-template-columns: 1fr 1.3fr; gap: 1.75em; align-items: start; }
+.pay-recap { background: #f7f9ff; border: 2px solid #dfe5f7; border-radius: 12px; padding: 1.25em; }
+.pay-recap h3, .pay-main h3 { color: #3b53a8; font-size: 1em; margin: 0 0 0.75em; }
+.pay-recap dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0.35em 0.75em; font-size: 0.9em; }
+.pay-recap dt { color: #8d97bb; }
+.pay-recap dd { margin: 0; color: #3b4366; font-weight: 600; }
+.pay-total { margin: 1em 0 0; padding-top: 0.8em; border-top: 2px dashed #dfe5f7; display: flex; justify-content: space-between; color: #5b678f; }
+.pay-total strong { color: #3b53a8; font-size: 1.3em; }
+.pay-note { color: #5b678f; font-size: 0.92em; }
+.pay-btn { width: 100%; margin-top: 0.5em; }
+
+.card-preview {
+    position: relative; height: 10.5em; margin-bottom: 1.25em; padding: 1.2em 1.4em; border-radius: 14px;
+    background: linear-gradient(135deg, #3b53a8 0%, #5a73d6 55%, #8a9ef0 100%);
+    color: #fff; box-shadow: 0 10px 25px rgba(59, 83, 168, 0.35);
+    display: flex; flex-direction: column; justify-content: space-between;
+}
+.card-chip { width: 2.6em; height: 1.9em; border-radius: 5px; background: linear-gradient(135deg, #f6d77b, #d6a933); }
+.card-number { font-family: 'Courier New', monospace; font-size: 1.35em; letter-spacing: 0.08em; }
+.card-bottom { display: flex; justify-content: space-between; font-size: 0.85em; letter-spacing: 0.05em; }
+
+.pay-test {
+    margin-top: 1.25em; padding: 0.9em 1em; border-radius: 10px;
+    background: #fff7e0; border: 1px dashed #e8b84a; color: #8a5a00; font-size: 0.88em;
+}
+.pay-test div { display: flex; gap: 1.25em; flex-wrap: wrap; margin-top: 0.5em; }
+
+/* ---------- Le ticket ---------- */
+.bus-ticket {
+    max-width: 520px; margin: 0 auto; background: #fff; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 14px 40px rgba(59, 83, 168, 0.18); border: 1px solid #dfe5f7;
+}
+.bus-ticket-head {
+    display: flex; justify-content: space-between; align-items: center; padding: 1.1em 1.4em;
+    background: linear-gradient(135deg, #3b53a8, #5a73d6); color: #fff;
+}
+.bus-ticket-brand { display: block; font-weight: 800; font-size: 1.1em; }
+.bus-ticket-ref { font-family: 'Courier New', monospace; opacity: 0.9; font-size: 0.9em; }
+.bus-ticket-status { background: rgba(255, 255, 255, 0.2); padding: 0.3em 0.85em; border-radius: 999px; font-size: 0.8em; font-weight: 700; }
+.bus-ticket.is-used .bus-ticket-head { background: linear-gradient(135deg, #6b7392, #8d97bb); }
+
+.bus-ticket-route { display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: 1.3em 1.4em 0.6em; }
+.bus-ticket-route small { display: block; color: #8d97bb; font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.05em; }
+.bus-ticket-route strong { display: block; color: #3b4366; font-size: 1.15em; }
+.bus-ticket-route span { color: #5a73d6; font-weight: 700; }
+.bus-ticket-route .right { text-align: right; }
+.bus-ticket-route .trajet-code { color: #fff; }
+.bus-ticket-line { display: flex; flex-direction: column; align-items: center; color: #b8c4ec; gap: 0.2em; }
+
+.bus-ticket-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em 1em; margin: 0; padding: 0.8em 1.4em 1.2em; }
+.bus-ticket-info dt { color: #8d97bb; font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.04em; }
+.bus-ticket-info dd { margin: 0; color: #3b4366; font-weight: 700; font-size: 0.92em; }
+
+.bus-ticket-cut { position: relative; border-top: 2px dashed #dfe5f7; margin: 0 1.2em; }
+.bus-ticket-cut::before, .bus-ticket-cut::after {
+    content: ''; position: absolute; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: #f5f6fa;
+}
+.bus-ticket-cut::before { left: -2.05em; }
+.bus-ticket-cut::after { right: -2.05em; }
+
+.bus-ticket-qr { padding: 1.4em; text-align: center; }
+.bus-ticket-qr #ticket-qr { width: 120px; height: 120px; margin: 0 auto 0.5em; }
+.bus-ticket-qr #ticket-qr svg { width: 100%; height: 100%; }
+.bus-ticket.is-used #ticket-qr { opacity: 0.35; }
+.bus-ticket-qr p { margin: 0; color: #3b53a8; font-weight: 700; }
+.bus-ticket-qr small { color: #8d97bb; font-size: 0.75em; }
+.ticket-actions { justify-content: center; margin-top: 1.5em; }
+
+/* ---------- Contrôle (scan du QR) ---------- */
+.control-verdict { display: flex; align-items: center; gap: 1em; padding: 1.1em 1.3em; border-radius: 12px; margin-bottom: 1.25em; }
+.control-verdict i { font-size: 2.6em; }
+.control-verdict strong { display: block; font-size: 1.3em; }
+.control-verdict span { font-size: 0.92em; }
+.verdict-ok { background: #e6f4ea; color: #137333; border: 2px solid #8fd1a3; }
+.verdict-attente { background: #fff7e0; color: #8a5a00; border: 2px solid #f0cf7e; }
+.verdict-refus { background: #fce8e6; color: #b3261e; border: 2px solid #f2a9a2; }
+.control-info { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75em 1.25em; margin: 0 0 1.25em; }
+.control-info dt { color: #8d97bb; font-size: 0.8em; }
+.control-info dd { margin: 0; color: #3b4366; font-weight: 700; }
+.control-info dd.big { font-size: 1.6em; color: #3b53a8; }
+.control-back { text-align: center; margin: 1em 0 0; }
+
+@media screen and (max-width: 736px) {
+    .pay-layout, .ticket-summary { grid-template-columns: 1fr; }
+    .bus-ticket-info { grid-template-columns: 1fr 1fr; }
+}
+
+/* Impression : seulement le ticket */
+@media print {
+    #header, #nav, #footer, .no-print, .ticket-actions { display: none !important; }
+    body, #page-wrapper, #main { background: #fff !important; padding: 0 !important; }
+    .bus-ticket { box-shadow: none; border: 1px solid #999; }
+    .bus-ticket-head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.ticket-buy-btn { background: #2e9e5b !important; color: #fff !important; }
+.ticket-buy-btn:hover { background: #24834a !important; }
+
+/* =====================================================================
+   Réduction fidélité (tickets)
+   ===================================================================== */
+.price-discount { color: #137333; font-weight: 700; font-size: 0.9em; }
+.ticket-price del { color: #8d97bb; font-weight: 400; font-size: 0.85em; margin-right: 0.35em; }
+.fidelite-wrap { max-width: 640px; margin: 0 auto 1.5em; }
+.fidelite-card {
+    display: flex; align-items: center; gap: 1em; margin-bottom: 1.25em; padding: 0.9em 1.1em;
+    border-radius: 12px; border: 2px solid #dfe5f7; background: #f7f9ff;
+}
+.fidelite-medal {
+    flex: 0 0 auto; width: 2.8em; height: 2.8em; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 1.2em;
+    background: #dfe5f7; color: #5a73d6;
+}
+.fidelite-body { flex: 1; }
+.fidelite-body > strong { display: block; color: #3b53a8; }
+.fidelite-body small { display: block; color: #5b678f; margin: 0.15em 0 0.5em; }
+.fidelite-bar { display: block; height: 8px; border-radius: 999px; background: #e3e8f6; overflow: hidden; }
+.fidelite-bar-fill { display: block; height: 100%; border-radius: 999px; background: #5a73d6; width: 0; }
+.fidelite-bar-fill.p0 { width: 3%; }   .fidelite-bar-fill.p10 { width: 10%; } .fidelite-bar-fill.p20 { width: 20%; }
+.fidelite-bar-fill.p30 { width: 30%; } .fidelite-bar-fill.p40 { width: 40%; } .fidelite-bar-fill.p50 { width: 50%; }
+.fidelite-bar-fill.p60 { width: 60%; } .fidelite-bar-fill.p70 { width: 70%; } .fidelite-bar-fill.p80 { width: 80%; }
+.fidelite-bar-fill.p90 { width: 90%; } .fidelite-bar-fill.p100 { width: 100%; }
+.fidelite-bronze { border-color: #e2b48a; background: #fdf4ec; }
+.fidelite-bronze .fidelite-medal { background: #f3d3b5; color: #a0582a; }
+.fidelite-bronze .fidelite-bar-fill { background: #c8793f; }
+.fidelite-argent { border-color: #c4cad8; background: #f5f6f9; }
+.fidelite-argent .fidelite-medal { background: #dde1ea; color: #6b7387; }
+.fidelite-argent .fidelite-bar-fill { background: #8b93a7; }
+.fidelite-or { border-color: #ecc95a; background: #fffaea; }
+.fidelite-or .fidelite-medal { background: #f8e39b; color: #a07800; }
+.fidelite-or .fidelite-bar-fill { background: #d9a700; }
+
+/* =====================================================================
+   Module Train : carte en direct (Leaflet)
+   ===================================================================== */
+.train-carte { height: 450px; border-radius: 12px; margin: 1em 0 1.5em; z-index: 0; }
+
+/* Module Louage : boutons du billet (Mes réservations) */
+.louage-billet-actions { margin: 0 0 .6em; padding: 0; }
+.louage-billet-actions li { padding-left: 0; }
+.louage-billet-actions form { margin: 0; }
+
+/* =====================================================================
+   Logo Urbix (en-tête du site) et page d'accueil
+   ===================================================================== */
+#header .logo .site-logo { display: block; line-height: 0; }
+#header .logo .site-logo img { height: 180px; width: auto; }
+/* Mobile : le template recopie le logo dans la barre du haut (#titleBar) -> petite version */
+#titleBar .title { line-height: 0; padding-top: 4px; }
+#titleBar .title img { height: 36px; width: auto; }
+#header .logo p { display: block; font-size: .5em; margin: .4em 0 0; }
+
+.home-chiffres-liste { list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1em; }
+.home-chiffres-liste li { padding: 1.2em .8em; text-align: center; border-radius: 12px; background: #f3f6fd; }
+.home-chiffres-liste i { display: block; font-size: 1.6em; color: #3b53a8; margin-bottom: .3em; }
+.home-chiffres-liste strong { display: block; font-size: 2.2em; line-height: 1.1; color: #172042; }
+.home-chiffres-liste span { display: block; font-size: .85em; color: #5c6a8f; }
+
+.home-services { row-gap: 1.5em; }
+.home-service { height: 100%; display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 1.8em 1.4em; border: 1px solid #dfe5f7; border-radius: 14px; background: #fff;
+    transition: transform .2s ease, box-shadow .2s ease; }
+.home-service:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(23, 32, 66, .12); }
+.home-service-icone { width: 64px; height: 64px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    background: #3b53a8; color: #fff; font-size: 1.6em; margin-bottom: .8em; }
+.home-service h3 { margin: 0 0 .4em; }
+.home-service p { flex: 1; margin: 0 0 1.2em; }
+
+/* Module Louage : suivi du louage (barre de progression et carte) */
+.louage-progression { height: 10px; background: #e6e9f5; border-radius: 6px; overflow: hidden; margin-top: 1em; }
+.louage-progression div { height: 100%; background: #3b53a8; }
+.louage-progression-texte { font-size: .9em; margin: .4em 0 1em; }
+.louage-carte { height: 450px; border-radius: 12px; border: 1px solid #dfe5f7; z-index: 0; }
+.louage-marqueur span { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+    border-radius: 50%; background: #3b53a8; color: #fff; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+
+/* Inscription : étape de vérification du code reçu par e-mail */
+.auth-verify-title { margin: 0 0 .3em; font-size: 1.15em; color: #2f3a66; }
+.auth-verify-text { margin: 0 0 1em; font-size: .95em; }
+.auth-code-input { font-size: 1.6em !important; letter-spacing: .5em; text-align: center; }
+.auth-verify-resend { display: flex; align-items: center; justify-content: space-between; gap: 1em; margin-top: 1em; flex-wrap: wrap; }
+
+/* Tickets de bus : bouton « Scanner le QR code » (espace chauffeur) */
+.scan-ticket { background: #fff; border: 1px solid #dfe5f7; border-radius: 12px; padding: 1.2em; margin-bottom: 1.5em; }
+.scan-ticket-actions { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; }
+.scan-ticket-actions label.auth-btn { margin: 0; cursor: pointer; }
+.scan-ticket-video { display: block; width: 100%; max-width: 480px; border-radius: 10px; margin-top: 1em; background: #000; }
+.scan-ticket-video[hidden] { display: none; }
+.scan-ticket-info { margin: .8em 0 0; font-size: .95em; color: #5a6690; }
+.scan-ticket-info:empty { display: none; }
+.scan-ticket [hidden] { display: none !important; }
+.scan-ticket .auth-btn-secondary { background: #dfe5f7; color: #3b53a8; }

@@ -66,3 +66,23 @@ function initiales(string $prenom, string $nom): string {
 function selected($valeur, $choix): string {
     return (string) $valeur === (string) $choix ? ' selected' : '';
 }
+
+/**
+ * Module Louage : libellé français d'un statut enregistré en base
+ * (les valeurs en base restent les mêmes : Pending, Confirmed, Available...).
+ */
+function statutFr(?string $statut): string {
+    return [
+        'Pending'                => 'En attente',
+        'Confirmed'              => 'Confirmée',
+        'Cancelled'              => 'Annulée',
+        'Cancellation requested' => 'Annulation demandée',
+        'Open'                   => 'Ouverte',
+        'Resolved'               => 'Résolue',
+        'Available'              => 'Disponible',
+        'In service'             => 'En service',
+        'Unavailable'            => 'Indisponible',
+        'Active'                 => 'Actif',
+        'Inactive'               => 'Inactif',
+    ][(string) $statut] ?? (string) $statut;
+}

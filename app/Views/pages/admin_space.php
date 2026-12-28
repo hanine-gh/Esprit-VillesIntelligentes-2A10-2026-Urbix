@@ -6,7 +6,7 @@
 ?>
 <div class="page-heading">
     <h3>Tableau de bord</h3>
-    <p class="text-subtitle text-muted">Bienvenue, <?= e($user->getPrenom()) ?>. Gestion des comptes de la plateforme Smart City.</p>
+    <p class="text-subtitle text-muted">Bienvenue, <?= e($user->getPrenom()) ?>. Gestion des comptes de la plateforme Urbix.</p>
 </div>
 
 <div class="page-content">
@@ -80,8 +80,11 @@
     <section class="row" id="users">
         <div class="col-12">
             <div class="card">
-                <div class="card-header">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h4 class="card-title mb-0">Tous les utilisateurs</h4>
+                    <a href="<?= BASE_URL ?>index.php?page=admin-users" class="btn btn-primary btn-sm">
+                        <i class="bi bi-people-fill"></i> Gérer les utilisateurs
+                    </a>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">

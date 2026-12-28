@@ -75,7 +75,7 @@ $edition = $form['id'] > 0;
                         <div class="col-md-6 mb-3">
                             <label for="ho-prix" class="form-label">Prix du billet (DT)</label>
                             <input type="text" id="ho-prix" name="prix" class="form-control" inputmode="decimal" value="<?= e($form['prix']) ?>"
-                                   data-v-number="0,1000" data-v-msg="Nombre entre 0 et 1000.">
+                                   data-v-required="Le prix est obligatoire." data-v-number="0.001,1000" data-v-msg="Nombre positif, 1000 DT au maximum.">
                         </div>
                     </div>
                     <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= $edition ? 'Enregistrer les modifications' : "Ajouter l'horaire" ?></button>

@@ -1,0 +1,36 @@
+URBIX - projet HTML + CSS (architecture MVC)
+
+Ouvrir index.html (redirige vers views/index.html).
+
+URBIX/
+  index.html          point d'entree (redirection HTML)
+  views/              VUES  : toutes les pages HTML (code d'origine conserve)
+  models/             MODELE : description des donnees (README)
+  controllers/        CONTROLEUR : logique a venir (README)
+  public/css/         style.css (mise en page), theme.css (couleurs jour/nuit), animations.css
+  public/images/      images (banniere du template TXT)
+
+Regles suivies :
+  - HTML d'origine inchange : tous les ajouts sont encadres de commentaires "AJOUT" / "MODIF".
+  - Aucun JavaScript : mode jour/nuit, menu deroulant et animations sont faits en CSS pur.
+  - Mode jour/nuit : interrupteur en haut a droite (case a cocher + :has(), navigateur recent requis).
+    Le choix n'est pas memorise d'une page a l'autre (il faudrait du JavaScript).
+  - Connexion : formulaires HTML seulement, identifiants NON verifies (voir controllers/README.txt).
+Design du template TXT par HTML5 UP (licence CCA 3.0, voir LICENSE.txt).
+
+
+=== Design du template Urbix (integration CSS uniquement) ===
+public/css/style.css           point d'entree (importe les 4 fichiers ci-dessous, charge par toutes les pages)
+public/css/theme.css           palette jour / nuit (inchange)
+public/css/animations.css      animations (inchange)
+public/css/style-base.css      ancien style.css du projet (contenu inchange)
+public/css/urbix-template.css  design du template applique aux balises existantes
+public/images/overlay.png      texture du template
+Aucun fichier PHP / HTML / JavaScript n'a ete modifie. Le Back Office (pages admin) a une sidebar a gauche, creee en CSS a partir du menu existant.
+Si l'ancien design apparait, vider le cache du navigateur (Ctrl+F5).
+
+=== Lancer avec XAMPP ===
+1. Copier le dossier gestiondetrain dans C:\xampp\htdocs\
+2. Demarrer Apache et MySQL, puis importer database/train.sql dans phpMyAdmin (base smartcity, root sans mot de passe)
+3. Ouvrir http://localhost/gestiondetrain/index.php
+   Admin : admin / 1234   -   Utilisateur : un nom au choix

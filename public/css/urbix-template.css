@@ -1,0 +1,334 @@
+/* ==========================================================
+   URBIX - urbix-template.css
+   Applique le design du template Urbix (main.css) aux éléments
+   HTML existants du projet : barre de navigation, en-tête,
+   bandeau, contenu, boutons, formulaires, tableaux, cartes, pied.
+   CSS uniquement : aucune balise, aucun script, aucun PHP modifié.
+   Les couleurs passent par les variables de theme.css, le mode
+   jour / nuit continue donc de fonctionner.
+   ========================================================== */
+
+:root {
+  --tpl-container: 64em;                                   /* largeur du .container du template */
+  --tpl-gutter: max(20px, calc((100% - var(--tpl-container)) / 2));
+  --tpl-nav-h: 3.25em;
+  --tpl-dropdown: #465487;
+  --tpl-radius: 8px;
+}
+
+/* ---------- Page ---------- */
+body {
+  padding: var(--tpl-nav-h) 0 0;
+  line-height: 2em;
+  background: var(--page-bg);
+}
+body::before { display: none; }                            /* plus de taches animées */
+*, *::before, *::after { animation: none !important; }
+
+h1, h2, h3, h4 { font-family: var(--font-cond); text-transform: uppercase; color: var(--text); line-height: 1.3; }
+h2 { font-size: 1.65em; }
+h3, h4 { font-size: 1.25em; }
+hr { border: 0; border-top: 2px solid var(--line); background: none; height: 0; margin: 0 0 3em; }
+
+/* ---------- Barre de navigation (#nav du template) ---------- */
+body > nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  height: var(--tpl-nav-h); padding: 0;
+  background: var(--nav-bg) url("../images/overlay.png");
+  border: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  text-align: center;
+  font-family: var(--font-cond); font-weight: 700; text-transform: uppercase;
+  line-height: var(--tpl-nav-h);
+}
+body > nav > ul { display: block; }
+body > nav > ul > li { display: inline-block; margin: 0 .5em; top: 0; transition: top .15s ease-in-out; }
+body > nav > ul > li:hover { top: 3px; }
+body > nav a {
+  display: block; position: relative; top: -6px;
+  padding: 6px 1.5em .25em; line-height: inherit;
+  font-size: 1em; letter-spacing: 0;
+  color: var(--text); text-decoration: none;
+  border-radius: 0 0 6px 6px;
+  transition: background-color .075s ease-in-out, color .075s ease-in-out;
+}
+body > nav > ul > li:hover > a { background: var(--primary-2); color: #fff; }
+body > nav a[aria-current="page"] { background: var(--primary); color: #fff; }
+body > nav li:has(> ul) > a::after { content: ""; }
+
+/* Sous-menu = .dropotron du template */
+body > nav li > ul {
+  top: 100%; left: 50%; min-width: 14em; margin-top: .6em; padding: 1em 0;
+  background: var(--tpl-dropdown); color: #fff;
+  border: 0; border-radius: 6px; overflow: visible;
+  box-shadow: 0 1em 2em rgba(0, 0, 0, .1);
+  line-height: 2.75em; text-align: left; font-size: .9em;
+}
+body > nav li > ul::before {
+  content: ""; position: absolute; left: 50%; margin-left: -1em; top: -.65em;
+  border-bottom: 1em solid var(--tpl-dropdown);
+  border-left: 1em solid transparent; border-right: 1em solid transparent;
+}
+body > nav li > ul > li { display: block; margin: 0; }
+body > nav li > ul a { top: 0; padding: 0 1.25em; color: #dfe5f7; border-radius: 0; line-height: inherit; text-align: left; }
+body > nav li > ul a:hover, body > nav li > ul a[aria-current="page"] { background: #5a73d6; color: #fff; }
+body > nav li:hover > ul a { top: 0; }
+
+/* ---------- En-tête (#header / .logo du template) ---------- */
+body > header {
+  max-width: none; margin: 0; padding: 2em var(--tpl-gutter);
+  background: var(--surface);
+  font-family: var(--font-cond); font-weight: 700; text-transform: uppercase;
+}
+body > header h1 {
+  display: flex; align-items: center; justify-content: center; gap: 1em;
+  margin: 0; font-size: 2em; letter-spacing: 0;
+  background: none; -webkit-background-clip: border-box; background-clip: border-box;
+  color: var(--text);
+}
+body > header h1::before, body > header h1::after { border-top: 5px solid var(--line); border-radius: 0; }
+body > header h2 { margin: .4em 0 0; font-size: 1.15em; color: var(--primary-2); }
+body > header p { margin: .2em 0 0; font-size: 1em; color: var(--primary-2); }
+body > header::after { display: none; }                    /* plus de petit train animé */
+
+/* ---------- Bandeau de la page d'accueil (#banner du template) ---------- */
+body.accueil > header {
+  position: relative; margin: 0; padding: 8em var(--tpl-gutter); border-radius: 0; isolation: isolate;
+  background: url("../images/overlay.png"), url("../images/overlay.png"), url("../images/banner.jpg") center / cover no-repeat;
+  background-repeat: repeat, repeat, no-repeat;
+  background-size: auto, auto, cover;
+}
+body.accueil > header::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 4em; bottom: 4em; z-index: -1;
+  background: rgba(23, 32, 66, .88) url("../images/overlay.png");
+  animation: none;
+}
+body.accueil > header h1 { color: #fff; font-size: 2.75em; background: none; }
+body.accueil > header h1::before, body.accueil > header h1::after { border-color: rgba(203, 213, 245, .35); }
+body.accueil > header p { color: #cbd5f5; font-size: 1.35em; }
+
+/* ---------- Contenu (#main du template) ---------- */
+main {
+  max-width: none; margin: 0;
+  padding: 5em var(--tpl-gutter) 6em;
+  background: var(--surface);
+  border: 0; border-top: 35px solid var(--primary); border-bottom: 10px solid var(--primary-2);
+  border-radius: 0; box-shadow: none;
+}
+body > header + main { margin-top: 0; }
+main > * { animation: none; }
+
+main h2 {                                                  /* titres de section */
+  font-size: 1.65em; color: var(--text);
+  padding: 0; border: 0; border-radius: 0;
+}
+main > h2:first-child {                                    /* titre de page = h2.major du template */
+  display: flex; align-items: center; gap: 1.25em;
+  text-align: center; justify-content: center;
+  font-size: 1.65em; margin: 0 0 2em; color: var(--text);
+}
+main > h2:first-child::before, main > h2:first-child::after {
+  content: ""; flex: 1; width: auto; height: 0; margin: 0;
+  border-top: 5px solid var(--line); border-radius: 0; background: none;
+}
+main h2 + p, main > p { margin-bottom: 2em; }
+
+/* ---------- Boutons (.button du template) ---------- */
+main section > a, button, .button {
+  display: inline-block;
+  padding: .85em 1.85em;
+  font-family: var(--font-cond); font-weight: 700; font-size: 1.25em; line-height: 1em;
+  text-transform: uppercase; text-decoration: none; text-align: center;
+  color: #fff; background: var(--primary); background-image: none;
+  border: 0; border-radius: var(--tpl-radius); box-shadow: none; transform: none;
+  transition: background-color .2s ease-in-out;
+}
+main section > a:hover, button:hover, .button:hover { background: var(--primary-2); background-image: none; box-shadow: none; transform: none; }
+main section > a:active, button:active { transform: none; }
+main section > a::after, main section > a:hover::after { content: none; }
+main > section:has(> a) > a { font-size: 1.1em; background-image: none; background-color: var(--primary); }
+main > section:has(> a) > a:hover { background-color: var(--primary-2); }
+button[type="reset"] { color: #fff; background: var(--muted); box-shadow: none; }
+button[type="reset"]:hover { background: var(--primary-2); }
+form button { margin: 1.6em .5em 0 0; }
+
+/* Liens secondaires (Retour à l'accueil, Annuler…) = bouton "alt" du template */
+main > a, body > footer a {
+  display: inline-block; padding: .55em 1.4em;
+  font-family: var(--font-cond); font-weight: 700; text-transform: uppercase; text-decoration: none;
+  color: var(--text); background: var(--line); border: 0; border-radius: var(--tpl-radius);
+  transition: background-color .2s ease-in-out, color .2s ease-in-out; transform: none;
+}
+main > a:hover, body > footer a:hover { background: var(--primary-2); color: #fff; transform: none; }
+main > a::before, body > footer a::before { content: none; }
+form a { font-family: var(--font-cond); font-weight: 700; text-transform: uppercase; margin-left: .8em; }
+
+/* ---------- Cartes des pages "espace" (.box du template) ---------- */
+main:has(> section > a) { gap: 2em; }
+main > section:has(> a) {
+  padding: 2em; background: var(--surface); border: 2px solid var(--line);
+  border-top: 2px solid var(--line); border-radius: var(--tpl-radius);
+  transform: none; box-shadow: none; margin: 0;
+}
+main > section:has(> a):hover { transform: none; box-shadow: none; border-color: var(--primary); }
+main > section:has(> a) h3 { color: var(--text); }
+main > section:has(> a) p { margin: 0 0 1.5em; }
+
+/* ---------- Cartes de statistiques ---------- */
+main section:has(> article) { gap: 1.5em; margin-bottom: 3em; }
+article {
+  padding: 1.2em 1.5em; background: var(--surface-2);
+  border: 2px solid var(--line); border-left: 2px solid var(--line);
+  border-top: 5px solid var(--primary); border-radius: var(--tpl-radius);
+  margin: 0; transform: none; box-shadow: none; text-align: center;
+}
+article:hover { transform: none; box-shadow: none; }
+article h3 { margin: 0 0 .2em; font-size: 1.1em; color: var(--text); }
+article p { margin: 0; color: var(--primary-2); font-weight: 700; }
+
+/* ---------- Formulaires (inputs du template) ---------- */
+label {
+  display: block; margin: 1.2em 0 .5em;
+  font-family: var(--font-cond); font-weight: 700; font-size: 1em;
+  text-transform: uppercase; color: var(--text);
+}
+form label:first-child { margin-top: 0; }
+input, select, textarea {
+  display: block; width: 100%; max-width: 40em; height: 3em; padding: 0 1em;
+  font: inherit; line-height: 3em; color: var(--text);
+  background-color: var(--input-bg);
+  border: 2px solid var(--line); border-radius: var(--tpl-radius);
+  box-shadow: none; outline: 0; transition: border-color .2s;
+}
+textarea { height: auto; min-height: 9em; padding: 1em; line-height: 1.6em; }
+input:focus, select:focus, textarea:focus { border-color: #2f448c; box-shadow: none; }
+select { background-position: calc(100% - 1.3em) 1.35em, calc(100% - .95em) 1.35em; }
+::placeholder { color: var(--muted); }
+
+/* ---------- Tableaux (table.default du template) ---------- */
+table { width: 100%; margin: 1em 0 3em; border: 0; border-collapse: collapse; border-radius: 0; overflow: visible; font-size: 1em; line-height: 1.6; }
+thead { background: var(--primary-2); color: #fff; }
+th {
+  padding: .5em 1em; text-align: left; white-space: nowrap;
+  font-family: var(--font-cond); font-weight: 700; text-transform: uppercase; color: #fff;
+}
+td { padding: .5em 1em; border: 0; }
+tbody tr { border-top: 2px solid var(--line); background: none; }
+tbody tr:first-child { border-top: 0; }
+tbody tr:nth-child(even) { background: none; }
+tbody tr:hover { background: var(--hover-row); }
+td.actions a { font-family: var(--font-cond); text-transform: uppercase; color: var(--primary-2); }
+td.actions form button { margin: 0; padding: .45em 1em; font-size: .9em; line-height: 1em; }
+
+/* ---------- Listes ---------- */
+ul { margin: 0 0 3em; }
+
+/* ---------- Pied de page (#footer / #copyright du template) ---------- */
+body > footer {
+  max-width: none; margin: 0; padding: 5em var(--tpl-gutter) 6em;
+  background: var(--page-bg); text-align: center; font-size: 1em; color: var(--muted);
+}
+body > footer p {
+  display: inline-block; margin: 1em 0 0; padding: .75em 2em;
+  background: var(--line); color: var(--muted);
+  border-radius: var(--tpl-radius); line-height: 1em;
+}
+
+/* ---------- Interrupteur jour / nuit : sous la barre, à droite ---------- */
+.theme-switch { top: .6em; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 980px) { :root { --tpl-gutter: 50px; } }
+@media (max-width: 736px) {
+  :root { --tpl-gutter: 20px; }
+  body { padding-top: 0; font-size: 11.5pt; }
+  body > nav { position: static; height: auto; padding: .5em 4.6rem .5em .5em; line-height: 2.4em; }
+  body > nav > ul > li { margin: 0 .2em; }
+  body > nav a { top: 0; padding: 0 .8em; }
+  body > nav li > ul { left: 0; transform: translate(0, 10px); }
+  body > nav li:hover > ul, body > nav li:focus-within > ul { transform: none; }
+  body > nav li > ul::before { display: none; }
+  main { padding: 3em var(--tpl-gutter) 4em; }
+  body.accueil > header { padding: 5em var(--tpl-gutter); }
+  body.accueil > header h1 { font-size: 2em; }
+  body > header h1 { font-size: 1.5em; }
+  form button { width: 100%; margin-right: 0; }
+  table { display: block; overflow-x: auto; }
+}
+
+/* ---------- Ajustements ---------- */
+body > hr { display: none; }                               /* séparateurs entre en-tête et contenu : le template n'en a pas */
+body > nav li > ul a { white-space: nowrap; }
+body > nav li > ul { transition: opacity .1s, visibility .1s, transform .1s; }
+main:has(> section > a) > a { flex: 0 0 auto; align-self: flex-start; }
+main section > a, button, .button { line-height: 1.2em; }
+
+/* ==========================================================
+   BACK OFFICE : menu latéral (sidebar) du template
+   Le menu administrateur existant (<nav> contenant les liens
+   trains / lignes / horaires / alertes) devient la sidebar de
+   gauche : mêmes liens, même HTML, présentation en colonne.
+   ========================================================== */
+:root { --tpl-sidebar: 19em; }
+
+body:has(> nav a[href*="page=trains"]) { padding-left: var(--tpl-sidebar); padding-top: 0; }
+
+body > nav:has(a[href*="page=trains"]) {
+  position: fixed; top: 0; left: 0; bottom: 0; right: auto; z-index: 1000;
+  width: var(--tpl-sidebar); height: auto; padding: 0 0 2em;
+  overflow-y: auto; text-align: left; line-height: 2em;
+  background: var(--surface); background-image: none;
+  border-right: 2px solid var(--line);
+  box-shadow: 0 0 2em rgba(59, 83, 168, .08);
+}
+/* Titre de la sidebar (comme h2.major du template) */
+body > nav:has(a[href*="page=trains"])::before {
+  content: "URBIX\A BACK OFFICE"; white-space: pre; display: block;
+  padding: 1em 1em .9em; margin-bottom: .6em; text-align: center;
+  font-family: var(--font-cond); font-weight: 700; text-transform: uppercase;
+  font-size: 1.5em; line-height: 1.3; color: var(--text);
+  border-bottom: 5px solid var(--line);
+}
+body > nav:has(a[href*="page=trains"])::first-line { color: var(--primary-2); }
+
+body > nav:has(a[href*="page=trains"]) > ul > li { display: block; margin: 0; top: 0; }
+body > nav:has(a[href*="page=trains"]) > ul > li:hover { top: 0; }
+body > nav:has(a[href*="page=trains"]) a {
+  top: 0; padding: .45em 1.5em; border-radius: 0; text-align: left;
+  font-size: 1em; color: var(--text); background: none;
+}
+body > nav:has(a[href*="page=trains"]) > ul > li > a:hover,
+body > nav:has(a[href*="page=trains"]) li > ul a:hover { background: var(--primary); color: #fff; }
+body > nav:has(a[href*="page=trains"]) a[aria-current="page"] { background: var(--primary); color: #fff; }
+
+/* Entrée "Administration" = titre de groupe, sous-menu toujours déplié */
+body > nav:has(a[href*="page=trains"]) li:has(> ul) > a {
+  margin-top: .8em; padding-top: .9em; border-top: 2px solid var(--line);
+  color: var(--primary-2); font-size: .95em; letter-spacing: .05em;
+}
+body > nav:has(a[href*="page=trains"]) li:has(> ul) > a:hover { background: none; color: var(--primary-2); }
+body > nav:has(a[href*="page=trains"]) li:has(> ul) > a[aria-current="page"] { background: var(--primary); color: #fff; }
+body > nav:has(a[href*="page=trains"]) li > ul {
+  position: static; display: block; min-width: 0; margin: 0; padding: 0 0 .4em;
+  background: none; box-shadow: none; border-radius: 0; text-align: left;
+  opacity: 1 !important; visibility: visible !important; transform: none !important;
+  line-height: 2em; font-size: 1em;
+}
+body > nav:has(a[href*="page=trains"]) li > ul::before { display: none; }
+body > nav:has(a[href*="page=trains"]) li > ul a { padding: .3em 1.5em .3em 2.4em; color: var(--text); white-space: normal; }
+body > nav:has(a[href*="page=trains"]) li > ul a::before { content: "\203A  "; color: var(--primary); }
+body > nav:has(a[href*="page=trains"]) li > ul a:hover::before,
+body > nav:has(a[href*="page=trains"]) li > ul a[aria-current="page"]::before { color: #fff; }
+
+/* Le contenu occupe la place restante à droite de la sidebar */
+body:has(> nav a[href*="page=trains"]) > header,
+body:has(> nav a[href*="page=trains"]) > main,
+body:has(> nav a[href*="page=trains"]) > footer { --tpl-gutter: max(30px, calc((100% - 60em) / 2)); }
+body:has(> nav a[href*="page=trains"]) > header { padding-top: 2.5em; }
+
+@media (max-width: 980px) {
+  body:has(> nav a[href*="page=trains"]) { padding-left: 0; }
+  body > nav:has(a[href*="page=trains"]) {
+    position: static; width: auto; height: auto; padding-bottom: 1em; border-right: 0; border-bottom: 2px solid var(--line);
+  }
+}

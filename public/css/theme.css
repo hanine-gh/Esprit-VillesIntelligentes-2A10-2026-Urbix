@@ -1,0 +1,127 @@
+/* ==========================================================
+   URBIX - theme.css : palette (mode jour / mode nuit)
+   Palette inspiree du template TXT (HTML5 UP) + accents.
+   Le mode nuit est active par la case a cocher #theme-toggle
+   placee dans le HTML (aucun JavaScript).
+   ========================================================== */
+
+:root {
+  --font: 'Open Sans', Arial, sans-serif;
+  --font-cond: 'Open Sans Condensed', 'Arial Narrow', Arial, sans-serif;
+
+  /* Mode jour */
+  --page-bg: #f4f6fd;
+  --surface: #ffffff;
+  --surface-2: #f8f9fe;
+  --text: #5b678f;
+  --muted: #7c88b3;
+  --heading: #3b53a8;
+  --line: #dfe5f7;
+  --stripe: #f4f6fd;
+  --hover-row: #e8edfb;
+  --nav-bg: rgba(255, 255, 255, .85);
+  --input-bg: #ffffff;
+  --rail: #b9c5ef;
+
+  --primary: #5a73d6;
+  --primary-2: #3b53a8;
+  --accent: #2bb3a3;
+
+  /* couleurs d'accent des cartes */
+  --c1: #5a73d6;
+  --c2: #2bb3a3;
+  --c3: #8b6fe0;
+  --c4: #f0a23b;
+  --c5: #ec6f8a;
+
+  --grad-a: #3b53a8;
+  --grad-b: #2bb3a3;
+
+  --blob1: rgba(90, 115, 214, .20);
+  --blob2: rgba(43, 179, 163, .16);
+
+  --shadow: 0 6px 24px rgba(59, 83, 168, .09);
+  --shadow-lg: 0 16px 36px rgba(59, 83, 168, .20);
+}
+
+/* Mode nuit : actif quand la case #theme-toggle est cochee */
+html:has(#theme-toggle:checked) {
+  color-scheme: dark;
+
+  --page-bg: #0e1328;
+  --surface: #172041;
+  --surface-2: #1c2750;
+  --text: #c5cdee;
+  --muted: #8f9bc7;
+  --heading: #a8b8ff;
+  --line: #2b3869;
+  --stripe: #1b2549;
+  --hover-row: #26325f;
+  --nav-bg: rgba(18, 25, 52, .85);
+  --input-bg: #121a3a;
+  --rail: #3a4a86;
+
+  --primary: #6f86f0;
+  --primary-2: #4d62c9;
+  --accent: #35d0bd;
+
+  --c1: #7f94f5;
+  --c2: #35d0bd;
+  --c3: #a48cff;
+  --c4: #ffb85c;
+  --c5: #ff86a0;
+
+  --grad-a: #a8b8ff;
+  --grad-b: #35d0bd;
+
+  --blob1: rgba(111, 134, 240, .18);
+  --blob2: rgba(53, 208, 189, .10);
+
+  --shadow: 0 6px 24px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 16px 36px rgba(0, 0, 0, .55);
+}
+
+/* ---------- Interrupteur jour / nuit ---------- */
+.theme-toggle {              /* case a cocher : cachee visuellement mais utilisable au clavier */
+  position: fixed;
+  top: .8rem; right: 1.2rem;
+  width: 1px; height: 1px;
+  opacity: 0;
+}
+.theme-switch {
+  position: fixed;
+  top: .55rem; right: 1rem;
+  z-index: 1200;
+  width: 64px; height: 32px;
+  border-radius: 99px;
+  cursor: pointer;
+  background: linear-gradient(90deg, #8fd3ff, #d9f0ff);
+  border: 2px solid var(--line);
+  box-shadow: var(--shadow);
+  transition: background .4s, border-color .4s;
+}
+.theme-switch::after {       /* le "bouton" : soleil en mode jour */
+  content: "\2600\FE0F";
+  position: absolute;
+  top: 1px; left: 2px;
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  font-size: 16px; line-height: 1;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .4s cubic-bezier(.6, -.4, .3, 1.4), background .4s;
+}
+.theme-toggle:checked + .theme-switch {
+  background: linear-gradient(90deg, #1b2760, #3a2f7a);
+}
+.theme-toggle:checked + .theme-switch::after {
+  content: "\1F319";         /* lune en mode nuit */
+  transform: translateX(32px);
+  background: #2a3566;
+}
+.theme-toggle:focus-visible + .theme-switch { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}

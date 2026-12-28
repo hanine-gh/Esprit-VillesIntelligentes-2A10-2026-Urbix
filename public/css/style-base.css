@@ -1,0 +1,410 @@
+/* ==========================================================
+   URBIX - style.css
+   Theme inspire du template TXT (HTML5 UP) : bleu / lavande,
+   Open Sans, cartes arrondies. HTML + CSS uniquement.
+   Les fichiers theme.css (couleurs, mode jour/nuit) et
+   animations.css (animations) sont importes ci-dessous.
+   ========================================================== */
+@import url("https://fonts.googleapis.com/css?family=Open+Sans:400,400italic,700,700italic|Open+Sans+Condensed:700");
+
+:root {
+  /* petit train dessine en SVG (utilise comme image de fond de l'en-tete) */
+  --train: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='26' viewBox='0 0 64 26'%3E%3Crect x='1' y='2' width='60' height='18' rx='7' fill='%235a73d6'/%3E%3Crect x='1' y='14' width='60' height='3' fill='%232bb3a3'/%3E%3Crect x='7' y='6' width='9' height='6' rx='1.5' fill='%23fff'/%3E%3Crect x='20' y='6' width='9' height='6' rx='1.5' fill='%23fff'/%3E%3Crect x='33' y='6' width='9' height='6' rx='1.5' fill='%23fff'/%3E%3Crect x='47' y='6' width='10' height='6' rx='2' fill='%23d6e4ff'/%3E%3Ccircle cx='14' cy='22' r='3.2' fill='%233b53a8'/%3E%3Ccircle cx='28' cy='22' r='3.2' fill='%233b53a8'/%3E%3Ccircle cx='46' cy='22' r='3.2' fill='%233b53a8'/%3E%3C/svg%3E");
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--page-bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 4.6em 1.25em 3em;
+  font-family: var(--font);
+  font-size: 13pt;
+  line-height: 1.8em;
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* Taches de couleur animees en arriere-plan */
+body::before {
+  content: "";
+  position: fixed; inset: -5%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 15% 20%, var(--blob1) 0, transparent 38%),
+    radial-gradient(circle at 85% 75%, var(--blob2) 0, transparent 36%);
+  animation: drift 20s ease-in-out infinite alternate;
+}
+
+/* ---------- Titres, liens ---------- */
+h1, h2, h3, h4 {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.3;
+  margin: 0 0 .5em;
+  color: var(--text);
+}
+h2 { font-size: 1.65em; }
+h3 { font-size: 1.25em; }
+a { color: var(--heading); }
+a:hover { text-decoration: none; }
+
+/* ---------- Barre de navigation (ajout) ---------- */
+body > nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 0 5.5rem 0 1rem;
+  background: var(--nav-bg);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+  transition: background-color .4s, border-color .4s;
+}
+body > nav ul { list-style: none; margin: 0; padding: 0; }
+body > nav > ul { display: flex; flex-wrap: wrap; justify-content: center; }
+body > nav li { position: relative; }
+body > nav a {
+  display: block;
+  padding: 0 1.1em;
+  line-height: 3.1em;
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: .9em;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--text);
+  transition: background-color .25s, color .25s;
+}
+body > nav a:hover,
+body > nav a[aria-current="page"] { background: var(--primary); color: #fff; }
+body > nav li:has(> ul) > a::after { content: " \25BE"; }
+
+body > nav li > ul {                       /* sous-menu deroulant */
+  position: absolute; top: 100%; left: 50%;
+  min-width: 15em;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  opacity: 0; visibility: hidden;
+  transform: translate(-50%, 10px);
+  transition: opacity .25s, transform .25s, visibility .25s, background-color .4s;
+}
+body > nav li:hover > ul,
+body > nav li:focus-within > ul { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+body > nav li > ul a { text-align: left; line-height: 2.6em; }
+
+/* ---------- En-tete (logo + petit train anime) ---------- */
+body > header {
+  position: relative;
+  max-width: 60em;
+  margin: 0 auto;
+  padding: 2.2em 0 3.8em;
+  text-align: center;
+  animation: fade .8s backwards;
+}
+body > header h1 {
+  display: flex; align-items: center; justify-content: center; gap: .6em;
+  margin: 0;
+  font-size: 2.1em;
+  letter-spacing: .06em;
+  background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+body > header h1::before,
+body > header h1::after {
+  content: ""; flex: 1;
+  border-top: 5px solid var(--line);
+  border-radius: 3px;
+}
+body > header h2 { margin: .3em 0 0; font-size: 1.15em; color: var(--heading); }
+body > header p { margin: .2em 0 0; color: var(--muted); }
+body > header::after {                    /* rail + train */
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: .7em;
+  height: 30px;
+  background-repeat: no-repeat;
+  background-image: var(--train), linear-gradient(var(--rail), var(--rail));
+  background-size: 64px 26px, 100% 3px;
+  background-position: -90px 1px, 0 100%;
+  animation: ride 16s linear infinite;
+}
+
+/* Banniere de la page d'accueil (classe "accueil" ajoutee sur <body>) */
+body.accueil > header {
+  max-width: none;
+  margin: 0 -1.25em;
+  padding: 5.5em 1.25em 6em;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 0 0 28px 28px;
+}
+body.accueil > header::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(135deg, rgba(32, 44, 110, .88), rgba(60, 80, 170, .70)),
+    url("../images/banner.jpg") center / cover;
+  animation: zoom 26s ease-in-out infinite alternate;
+}
+body.accueil > header h1 { font-size: 3em; background: linear-gradient(90deg, #fff, #b7f0e8); -webkit-background-clip: text; background-clip: text; }
+body.accueil > header h1::before,
+body.accueil > header h1::after { border-color: rgba(255, 255, 255, .35); }
+body.accueil > header p { color: #e3e9ff; font-size: 1.15em; }
+body.accueil > header::after { --rail: rgba(255, 255, 255, .55); bottom: 1em; }
+
+/* ---------- Contenu principal : grande carte ---------- */
+main {
+  max-width: 60em;
+  margin: 1.8em auto 0;
+  padding: 2.5em;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  transition: background-color .4s, border-color .4s;
+}
+main > * { animation: rise .6s backwards; }
+main > :nth-child(2) { animation-delay: .06s; }
+main > :nth-child(3) { animation-delay: .12s; }
+main > :nth-child(4) { animation-delay: .18s; }
+main > :nth-child(5) { animation-delay: .24s; }
+main > :nth-child(6) { animation-delay: .30s; }
+main > :nth-child(7) { animation-delay: .36s; }
+main > :nth-child(n+8) { animation-delay: .42s; }
+
+main h2 {
+  font-size: 1.45em;
+  color: var(--heading);
+  padding-left: .6em;
+  border-left: 5px solid var(--primary);
+  border-radius: 2px;
+}
+main > h2:first-child {                   /* titre de la page */
+  text-align: center;
+  font-size: 1.9em;
+  color: var(--text);
+  padding-left: 0;
+  border-left: 0;
+  margin-bottom: 1.4em;
+}
+main > h2:first-child::after {
+  content: "";
+  display: block;
+  width: 4em; height: 5px;
+  margin: .35em auto 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  animation: grow .9s .2s backwards;
+}
+
+hr {
+  border: 0; height: 2px; margin: 2em 0;
+  background: linear-gradient(90deg, transparent, var(--line), transparent);
+}
+
+/* ---------- Pages "espace" : cartes colorees ---------- */
+main > section:nth-of-type(5n+1) { --acc: var(--c1); }
+main > section:nth-of-type(5n+2) { --acc: var(--c2); }
+main > section:nth-of-type(5n+3) { --acc: var(--c3); }
+main > section:nth-of-type(5n+4) { --acc: var(--c4); }
+main > section:nth-of-type(5n+5) { --acc: var(--c5); }
+
+main:has(> section > a) {
+  display: flex; flex-wrap: wrap;
+  gap: 1.4em;
+}
+main:has(> section > a) > :not(section) { flex: 1 1 100%; }
+main:has(> section > a) > section { flex: 1 1 15.5em; }
+main:has(> section > a) > hr { display: none; }
+main:has(> section > a) > h2:first-child { margin-bottom: .6em; }
+
+main > section:has(> a) {
+  display: flex; flex-direction: column; align-items: stretch;
+  padding: 1.4em 1.5em 1.6em;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--acc, var(--primary));
+  border-radius: 14px;
+  transition: transform .25s, box-shadow .25s, background-color .4s, border-color .4s;
+}
+main > section:has(> a):hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); }
+main > section:has(> a) h3 { color: var(--acc, var(--heading)); margin-bottom: .3em; }
+main > section:has(> a) p { flex: 1; margin: 0 0 1em; }
+
+/* Liens des cartes = boutons */
+main section > a,
+button {
+  display: inline-block;
+  padding: .6em 1.6em;
+  border: 0; border-radius: 10px;
+  font-family: var(--font-cond);
+  font-weight: 700; font-size: 1.05em; line-height: 1.4;
+  text-transform: uppercase; text-decoration: none;
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2), var(--primary));
+  background-size: 200% 100%;
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s, background-position .4s;
+}
+main section > a:hover,
+button:hover {
+  transform: translateY(-2px);
+  background-position: 100% 0;
+  box-shadow: 0 8px 18px rgba(90, 115, 214, .40);
+}
+main section > a:active, button:active { transform: translateY(0); box-shadow: none; }
+main section > a::after { content: "\2192"; display: inline-block; margin-left: .5em; transition: transform .25s; }
+main section > a:hover::after { transform: translateX(6px); }
+
+main > section:has(> a) > a { text-align: center; font-size: .95em; background-image: linear-gradient(135deg, var(--acc, var(--primary)), var(--primary-2)); background-size: 100% 100%; }
+
+/* Liens "Retour a l'accueil" */
+main > a, body > footer a {
+  display: inline-block;
+  padding: .35em 1.2em;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  font-family: var(--font-cond); font-weight: 700;
+  text-transform: uppercase; text-decoration: none;
+  color: var(--heading);
+  transition: background-color .25s, transform .2s, border-color .25s;
+}
+main > a:hover, body > footer a:hover { background: var(--line); transform: translateX(-4px); }
+main > a::before, body > footer a::before { content: "\2190  "; }
+
+/* ---------- Cartes de statistiques / itineraires ---------- */
+main section:has(> article) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  gap: 1.2em;
+}
+main section:has(> article) > h2 { grid-column: 1 / -1; margin-bottom: 0; }
+article {
+  --a: var(--c1);
+  padding: 1em 1.4em;
+  text-align: center;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--a);
+  border-radius: 12px;
+  transition: transform .25s, box-shadow .25s, background-color .4s, border-color .4s;
+}
+article:nth-of-type(5n+2) { --a: var(--c2); }
+article:nth-of-type(5n+3) { --a: var(--c3); }
+article:nth-of-type(5n+4) { --a: var(--c4); }
+article:nth-of-type(5n+5) { --a: var(--c5); }
+article:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+article h3 { margin: 0 0 .2em; font-size: 1em; color: var(--muted); }
+article p { margin: 0; font-weight: 700; line-height: 1.5; color: var(--a); }
+
+/* ---------- Formulaires ---------- */
+form br { display: none; }
+label {
+  display: block;
+  margin: 1.2em 0 .3em;
+  font-family: var(--font-cond); font-weight: 700; font-size: 1.05em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+form label:first-child { margin-top: 0; }
+
+input, select, textarea {
+  display: block; width: 100%; max-width: 100%;
+  height: 2.8em; padding: 0 1em;
+  font: inherit; line-height: 2.6em;
+  color: var(--text); background: var(--input-bg);
+  border: 2px solid var(--line); border-radius: 10px;
+  outline: 0;
+  transition: border-color .25s, box-shadow .25s, background-color .4s, color .4s;
+}
+textarea { height: auto; min-height: 8em; padding: .8em 1em; line-height: 1.6em; resize: vertical; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(90, 115, 214, .22);
+}
+select {
+  -webkit-appearance: none; appearance: none;
+  padding-right: 2.6em;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--primary) 50%),
+    linear-gradient(135deg, var(--primary) 50%, transparent 50%);
+  background-position: calc(100% - 1.3em) 1.2em, calc(100% - .95em) 1.2em;
+  background-size: .4em .4em;
+  background-repeat: no-repeat;
+}
+::placeholder { color: var(--muted); opacity: 1; }
+form button { margin: 1.6em .5em 0 0; }
+button[type="reset"] { color: var(--heading); background: var(--line); box-shadow: none; }
+button[type="reset"]:hover { box-shadow: none; background: var(--hover-row); }
+
+/* ---------- Tableaux ---------- */
+table {
+  width: 100%;
+  margin: 1em 0;
+  border: 0; border-collapse: collapse;
+  font-size: .9em; line-height: 1.5;
+  border-radius: 10px; overflow: hidden;
+}
+thead { background: linear-gradient(90deg, var(--primary-2), var(--primary)); }
+th, td { border: 0; padding: .65em 1em; text-align: left; }
+th { white-space: nowrap; font-family: var(--font-cond); text-transform: uppercase; color: #fff; }
+tbody tr { border-top: 1px solid var(--line); animation: rowIn .5s backwards; transition: background-color .25s; }
+tbody tr:nth-child(1) { animation-delay: .10s; }
+tbody tr:nth-child(2) { animation-delay: .18s; }
+tbody tr:nth-child(3) { animation-delay: .26s; }
+tbody tr:nth-child(n+4) { animation-delay: .34s; }
+tbody tr:nth-child(even) { background: var(--stripe); }
+tbody tr:hover { background: var(--hover-row); }
+
+/* ---------- Listes ---------- */
+ul { margin: 0 0 1em; padding-left: 1.2em; }
+li::marker { color: var(--accent); }
+body > nav li::marker { content: none; }
+
+/* ---------- Pied de page ---------- */
+body > footer {
+  max-width: 60em;
+  margin: 2.5em auto 0;
+  text-align: center;
+  font-size: .9em;
+  color: var(--muted);
+  animation: fade 1s .3s backwards;
+}
+body > footer p {
+  display: inline-block;
+  margin: .8em 0 0; padding: .5em 1.8em;
+  line-height: 1.6em;
+  background: var(--line);
+  border-radius: 10px;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 700px) {
+  body { font-size: 11.5pt; padding: 4.4em .8em 2em; }
+  body > nav { padding-right: 4.6rem; }
+  body > nav a { padding: 0 .7em; font-size: .8em; }
+  body > nav li > ul { left: 0; transform: translate(0, 10px); }
+  body > nav li:hover > ul, body > nav li:focus-within > ul { transform: none; }
+  main { padding: 1.4em 1.1em; }
+  body.accueil > header { margin: 0 -.8em; }
+  body.accueil > header h1 { font-size: 2.2em; }
+  body > header h1 { font-size: 1.6em; }
+  form button { width: 100%; margin-right: 0; }
+  table { display: block; overflow-x: auto; }
+}
+
+/* ---------- Colonne "Actions" des tableaux (Modifier / Supprimer) ---------- */
+td.actions { white-space: nowrap; }
+td.actions a { margin-right: .6em; font-weight: 700; }
+td.actions form { display: inline; }
+td.actions form button { margin: 0; padding: .25em .9em; font-size: .85em; }

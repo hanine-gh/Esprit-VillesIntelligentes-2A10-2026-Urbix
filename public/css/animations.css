@@ -1,0 +1,52 @@
+/* ==========================================================
+   URBIX - animations.css : animations en CSS pur
+   ========================================================== */
+
+/* Apparition des blocs au chargement de la page */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Taches de couleur qui flottent en arriere-plan */
+@keyframes drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to   { transform: translate3d(2%, 2%, 0) scale(1.08); }
+}
+
+/* Petit train qui roule le long du rail de l'en-tete */
+@keyframes ride {
+  from { background-position: -90px 1px, 0 100%; }
+  to   { background-position: calc(100% + 90px) 1px, 0 100%; }
+}
+
+/* Leger zoom de la banniere d'accueil */
+@keyframes zoom {
+  from { transform: scale(1); }
+  to   { transform: scale(1.12); }
+}
+
+/* Trait sous le titre de page */
+@keyframes grow {
+  from { width: 0; }
+  to   { width: 4em; }
+}
+
+/* Lignes de tableau */
+@keyframes rowIn {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Respect des preferences "reduire les animations" du systeme */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

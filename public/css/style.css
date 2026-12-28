@@ -1,0 +1,13 @@
+/* ==========================================================
+   URBIX - style.css : point d'entrée unique des styles
+   (toutes les pages continuent de charger ce seul fichier)
+
+   1. theme.css          palette jour / nuit            (inchangé)
+   2. animations.css     animations                     (inchangé)
+   3. style-base.css     ancien style.css du projet     (inchangé)
+   4. urbix-template.css design du template Urbix appliqué par-dessus
+   ========================================================== */
+@import url("theme.css");
+@import url("animations.css");
+@import url("style-base.css");
+@import url("urbix-template.css");

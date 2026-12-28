@@ -1,0 +1,8 @@
+Demo (about 5 minutes)
+1. Admin login. Add line D: Ariana to Le Bardo.
+2. Add metro 200 on line D, then change its capacity.
+3. Validation: enter number 12, then a start station outside the line.
+4. Search and filter metros; show total capacity on the lines page.
+5. Set line D to Suspended: metro 200 becomes Unavailable.
+6. Try to delete line D (blocked), delete metro 200, then line D.
+7. User login: Lines and metros, tracking, map.

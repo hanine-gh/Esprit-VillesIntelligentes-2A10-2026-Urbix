@@ -163,6 +163,33 @@
                     </a>
                 </li>
 
+                <li class="sidebar-title">Covoiturage</li>
+
+                <li class="sidebar-item <?= ($currentPage ?? '') === 'admin-covoiturage' ? 'active' : '' ?>">
+                    <a href="<?= BASE_URL ?>index.php?page=admin-covoiturage" class="sidebar-link">
+                        <i class="bi bi-car-front-fill"></i>
+                        <span>Trajets covoiturage</span>
+                    </a>
+                </li>
+                <li class="sidebar-item <?= ($currentPage ?? '') === 'admin-covoiturage-reservations' ? 'active' : '' ?>">
+                    <a href="<?= BASE_URL ?>index.php?page=admin-covoiturage-reservations" class="sidebar-link">
+                        <i class="bi bi-ticket-perforated"></i>
+                        <span>Réservations covoiturage</span>
+                    </a>
+                </li>
+                <li class="sidebar-item <?= ($currentPage ?? '') === 'admin-covoiturage-vehicules' ? 'active' : '' ?>">
+                    <a href="<?= BASE_URL ?>index.php?page=admin-covoiturage-vehicules" class="sidebar-link">
+                        <i class="bi bi-truck-front"></i>
+                        <span>Véhicules covoiturage</span>
+                    </a>
+                </li>
+                <li class="sidebar-item <?= ($currentPage ?? '') === 'admin-covoiturage-avis' ? 'active' : '' ?>">
+                    <a href="<?= BASE_URL ?>index.php?page=admin-covoiturage-avis" class="sidebar-link">
+                        <i class="bi bi-star-half"></i>
+                        <span>Avis covoiturage</span>
+                    </a>
+                </li>
+
                 <?php endif; ?>
 
                 <li class="sidebar-title">Mon compte</li>

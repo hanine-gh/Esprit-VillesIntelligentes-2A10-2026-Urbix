@@ -515,11 +515,17 @@ class LouageAdminController extends Controller
         $this->requireSuperAdmin();
         if ($this->isPost() && $this->csrfOk()) {
             $statut = (string) ($_POST['status'] ?? '');
-            $stmt = match ($statut) {
-                'Confirmed' => $this->db->prepare("UPDATE louage_reservations SET statut = 'Confirmed' WHERE id = :id AND statut = 'Pending'"),
-                'Cancelled' => $this->db->prepare("UPDATE louage_reservations SET statut = 'Cancelled' WHERE id = :id AND statut <> 'Cancelled'"),
-                default     => null,
-            };
+            // switch (compatible PHP 7.4) au lieu de match (PHP 8 uniquement)
+            switch ($statut) {
+                case 'Confirmed':
+                    $stmt = $this->db->prepare("UPDATE louage_reservations SET statut = 'Confirmed' WHERE id = :id AND statut = 'Pending'");
+                    break;
+                case 'Cancelled':
+                    $stmt = $this->db->prepare("UPDATE louage_reservations SET statut = 'Cancelled' WHERE id = :id AND statut <> 'Cancelled'");
+                    break;
+                default:
+                    $stmt = null;
+            }
             if ($stmt) {
                 $stmt->execute(['id' => $this->intFromPost()]);
             }

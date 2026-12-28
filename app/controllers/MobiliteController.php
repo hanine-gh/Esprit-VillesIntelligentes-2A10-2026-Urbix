@@ -147,14 +147,15 @@ class MobiliteController extends Controller
             if (!$this->frontCsrfOk()) {
                 $messageErreur = 'Session expirée, veuillez réessayer.';
             } else {
-                $messageErreur = match ($action) {
-                    'reserver'  => $this->traiterReservation($userId),
-                    'demarrer'  => $this->traiterDemarrage($userId),
-                    'prolonger' => $this->traiterProlongation($userId),
-                    'incident'  => $this->traiterIncident($userId),
-                    'terminer'  => $this->traiterFin($userId),
-                    'annuler'   => $this->traiterAnnulation($userId),
-                };
+                // switch (compatible PHP 7.4) au lieu de match (PHP 8 uniquement)
+                switch ($action) {
+                    case 'reserver':  $messageErreur = $this->traiterReservation($userId);  break;
+                    case 'demarrer':  $messageErreur = $this->traiterDemarrage($userId);    break;
+                    case 'prolonger': $messageErreur = $this->traiterProlongation($userId); break;
+                    case 'incident':  $messageErreur = $this->traiterIncident($userId);     break;
+                    case 'terminer':  $messageErreur = $this->traiterFin($userId);          break;
+                    case 'annuler':   $messageErreur = $this->traiterAnnulation($userId);   break;
+                }
             }
             if ($messageErreur === '') {
                 self::redirect('location');

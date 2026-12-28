@@ -94,12 +94,13 @@ class MobiliteAdminController extends Controller
             'revenus' => (float) $this->db->query('SELECT COALESCE(SUM(montant), 0) FROM location_locations WHERE annulee = 0')->fetchColumn(),
         ];
         foreach ($vehicules as $v) {
-            match ($v->getStatut()) {
-                'disponible'         => $kpis['disponibles']++,
-                'reserve', 'encours' => $kpis['actives']++,
-                'maintenance'        => $kpis['maintenance']++,
-                default              => null,
-            };
+            // switch (compatible PHP 7.4) au lieu de match (PHP 8 uniquement)
+            switch ($v->getStatut()) {
+                case 'disponible':  $kpis['disponibles']++; break;
+                case 'reserve':
+                case 'encours':     $kpis['actives']++;     break;
+                case 'maintenance': $kpis['maintenance']++; break;
+            }
         }
 
         $this->render('admin_location', [

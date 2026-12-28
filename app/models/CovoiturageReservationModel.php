@@ -85,4 +85,10 @@ class CovoiturageReservationModel extends Model
     public function setConducteurTelephone(?string $v): void { $this->conducteurTelephone = $v; }
     public function setVehiculeMarque(?string $v): void { $this->vehiculeMarque = $v; }
     public function setVehiculeModele(?string $v): void { $this->vehiculeModele = $v; }
+
+    /** Nom du passager (affiché dans le backoffice) */
+    private string $passagerNom = '';
+
+    public function getPassagerNom(): string { return $this->passagerNom; }
+    public function setPassagerNom(string $v): void { $this->passagerNom = $v; }
 }

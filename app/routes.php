@@ -19,6 +19,7 @@ use App\Controllers\TrainAlerteController;
 use App\Controllers\LouageController;
 use App\Controllers\LouageAdminController;
 use App\Controllers\CovoiturageController;
+use App\Controllers\CovoiturageAdminController;
 
 return [
     'home'          => [HomeController::class, 'index'],
@@ -146,4 +147,17 @@ return [
     'covoiturage-accepter'     => [CovoiturageController::class, 'accepterAction'],
     'covoiturage-annuler'      => [CovoiturageController::class, 'annulerAction'],
     'covoiturage-reservations' => [CovoiturageController::class, 'reservationsAction'],
+
+    'admin-covoiturage'                     => [CovoiturageAdminController::class, 'indexAction'],
+    'admin-covoiturage-trajet-save'         => [CovoiturageAdminController::class, 'trajetSaveAction'],
+    'admin-covoiturage-trajet-statut'       => [CovoiturageAdminController::class, 'trajetStatutAction'],
+    'admin-covoiturage-trajet-delete'       => [CovoiturageAdminController::class, 'trajetDeleteAction'],
+    'admin-covoiturage-reservations'        => [CovoiturageAdminController::class, 'reservationsAction'],
+    'admin-covoiturage-reservation-annuler' => [CovoiturageAdminController::class, 'reservationAnnulerAction'],
+    'admin-covoiturage-reservation-delete'  => [CovoiturageAdminController::class, 'reservationDeleteAction'],
+    'admin-covoiturage-vehicules'           => [CovoiturageAdminController::class, 'vehiculesAction'],
+    'admin-covoiturage-vehicule-save'       => [CovoiturageAdminController::class, 'vehiculeSaveAction'],
+    'admin-covoiturage-vehicule-delete'     => [CovoiturageAdminController::class, 'vehiculeDeleteAction'],
+    'admin-covoiturage-avis'                => [CovoiturageAdminController::class, 'avisAction'],
+    'admin-covoiturage-avis-delete'         => [CovoiturageAdminController::class, 'avisDeleteAction'],
 ];
